@@ -42,6 +42,7 @@ export function BottomTabBar() {
   const { navigateTo } = useRouteTransition();
   const prefersReducedMotion = useReducedMotion();
 
+  
   const listRef = useRef<HTMLUListElement>(null);
   // The capsule tracks the icon, not the whole tab, so it stays a small pill
   // around the glyph instead of a slab behind icon + label.

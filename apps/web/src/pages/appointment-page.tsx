@@ -390,15 +390,19 @@ export default function AppointmentPage() {
                           )}
                         />
                         
-                        {/* Date + Time Selection */}
-                        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+                        {/* Date + Time Selection. Both pickers are small, fixed-size
+                            controls, so the row is capped and centred: left to fill
+                            the form's full width they sat as two islands with a third
+                            of the card empty beside them. Equal-height cards, each
+                            centring its own control, keeps the pair symmetric. */}
+                        <div className="mx-auto grid w-full max-w-5xl grid-cols-1 gap-4 lg:grid-cols-2">
                           <FormField
                             control={form.control}
                             name="date"
                             render={({ field }) => (
-                              <FormItem className="flex flex-col">
+                              <FormItem className="flex h-full flex-col">
                                 <FormLabel>Appointment Date</FormLabel>
-                                <div className="rounded-md border p-1.5 sm:p-4">
+                                <div className="flex flex-1 items-center justify-center rounded-md border p-1.5 sm:p-4">
                                   <Calendar
                                     mode="single"
                                     selected={field.value}
@@ -407,6 +411,15 @@ export default function AppointmentPage() {
                                       isBefore(date, startOfDay(new Date())) ||
                                       date.getDay() === 0 // Disable Sundays
                                     }
+                                    // The month is a flex item, so it sits at its
+                                    // content width unless it is told to fill — which
+                                    // is what pinned the grid to the left edge.
+                                    className="w-full max-w-[20rem] p-0 sm:p-2"
+                                    classNames={{
+                                      months:
+                                        "flex w-full flex-col sm:flex-row space-y-4 sm:space-x-4 sm:space-y-0",
+                                      month: "w-full space-y-4",
+                                    }}
                                     // No initialFocus: that is for calendars inside a
                                     // popover. On this inline form it grabs focus on
                                     // load and scrolls the page past its own heading.
@@ -434,9 +447,9 @@ export default function AppointmentPage() {
                               };
 
                               return (
-                                <FormItem className="flex flex-col">
+                                <FormItem className="flex h-full flex-col">
                                   <FormLabel>Appointment Time</FormLabel>
-                                  <div className="border rounded-md p-3 sm:p-4 h-full">
+                                  <div className="flex flex-1 flex-col rounded-md border p-3 sm:p-4">
                                     <div className="flex items-center justify-between mb-4">
                                       <div className="flex items-center gap-2 text-sm text-neutral-600">
                                         <Clock className="h-4 w-4" />
@@ -468,7 +481,10 @@ export default function AppointmentPage() {
                                       </div>
                                     </div>
 
-                                    <div className="flex items-center justify-center">
+                                    {/* Takes the slack when this card is stretched to
+                                        match a taller calendar, so the dial stays
+                                        centred instead of leaving a gap under it. */}
+                                    <div className="flex flex-1 items-center justify-center">
                                       <div className="relative h-48 w-48 sm:h-56 sm:w-56">
                                         <div className="absolute inset-0 rounded-full border border-neutral-200 bg-white shadow-sm"></div>
                                         <div className="absolute inset-4 rounded-full border border-neutral-100 bg-gradient-to-br from-neutral-50 to-white"></div>

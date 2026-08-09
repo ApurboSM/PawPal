@@ -478,3 +478,109 @@
     animation: none;
   }
 }
+
+/* ---------------------------------------------------------------------------
+   Hero parallax
+   use-hero-parallax.ts publishes --hero-px / --hero-py (pointer, -1…1) and
+   --hero-scroll (0…1) on .hero-stage. Every layer below reads the same three
+   numbers at a different strength — that difference is the whole illusion: the
+   further back a layer sits, the less it travels. Transform and opacity only,
+   so none of it touches layout.
+
+   The declared defaults are the resting state, which is what a browser with no
+   JS, a hero that has not been pointed at yet, and a reduced-motion visitor all
+   get to keep.
+   --------------------------------------------------------------------------- */
+.hero-stage {
+  --hero-px: 0;
+  --hero-py: 0;
+  --hero-scroll: 0;
+}
+
+/* Artwork carrier. Lags the scroll and drifts with the cursor. The idle float
+   lives on a child because an animation and a transform on one element fight
+   over the same property, and the animation wins. */
+.hero-art {
+  transform: translate3d(
+      calc(var(--hero-px) * 18px),
+      calc(var(--hero-py) * 13px + var(--hero-scroll) * 58px),
+      0
+    )
+    scale(calc(1 + var(--hero-scroll) * 0.05));
+  will-change: transform;
+}
+
+.hero-art__float {
+  animation: hero-float 7s ease-in-out infinite;
+}
+
+/* Copy leaves slower than the section it sits in, and dims as it goes. */
+.hero-copy {
+  transform: translate3d(calc(var(--hero-px) * -6px), calc(var(--hero-scroll) * 26px), 0);
+  opacity: calc(1 - var(--hero-scroll) * 0.65);
+  will-change: transform, opacity;
+}
+
+/* Blurred colour blobs, furthest back: they move against the cursor, which
+   reads as the scene having depth behind the animals. */
+.hero-orb {
+  position: absolute;
+  border-radius: 9999px;
+  filter: blur(64px);
+  transform: translate3d(
+    calc(var(--hero-px) * -30px),
+    calc(var(--hero-py) * -24px + var(--hero-scroll) * -30px),
+    0
+  );
+  will-change: transform;
+}
+
+/* Soft light that follows the cursor across the artwork. */
+.hero-spotlight {
+  background: radial-gradient(closest-side, hsl(0 0% 100% / 0.22), transparent);
+  transform: translate3d(calc(var(--hero-px) * 40%), calc(var(--hero-py) * 40%), 0);
+  opacity: calc(1 - var(--hero-scroll));
+  will-change: transform, opacity;
+}
+
+/* Paw confetti. --paw-depth sets how far each one rides the pointer, so they
+   never move as one flat sheet. Only the opacity is animated — the transform
+   belongs to the pointer, which is also why the tilt is a variable here rather
+   than a `rotate-*` utility: one transform property, one owner. */
+.hero-paw {
+  transform: translate3d(
+      calc(var(--hero-px) * var(--paw-depth, 24px)),
+      calc(var(--hero-py) * var(--paw-depth, 24px) * 0.7),
+      0
+    )
+    rotate(var(--paw-tilt, 0deg));
+  animation: hero-twinkle 9s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+@keyframes hero-float {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0);
+  }
+}
+
+@keyframes hero-twinkle {
+  0%,
+  100% {
+    opacity: 0.35;
+  }
+  50% {
+    opacity: 0.85;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .hero-art__float,
+  .hero-paw {
+    animation: none;
+  }
+}
