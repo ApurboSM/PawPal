@@ -481,6 +481,7 @@
 
 /* ---------------------------------------------------------------------------
    Hero parallax
+   Used by the home hero and the 404 page — any .hero-stage wired to the hook.
    use-hero-parallax.ts publishes --hero-px / --hero-py (pointer, -1…1) and
    --hero-scroll (0…1) on .hero-stage. Every layer below reads the same three
    numbers at a different strength — that difference is the whole illusion: the
