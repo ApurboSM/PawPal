@@ -42,7 +42,7 @@ Copy the example env files and fill in secrets locally—never commit `.env` fil
 
 | App | File | Notes |
 |-----|------|--------|
-| API | `apps/api/.env` | `PORT`, `DATABASE_URL`, `SESSION_SECRET`, `JWT_SECRET` — see `apps/api/env.example` |
+| API | `apps/api/.env` | `PORT`, `DATABASE_URL`, `SESSION_SECRET` — see `apps/api/env.example` |
 | Web | `apps/web/.env` | Only `VITE_*` variables — see `apps/web/env.example` |
 
 In development, Vite proxies `/api` and `/ws` to the API on port 5000.
@@ -71,6 +71,35 @@ npm run db:push
 # Seed sample data (pets, records, appointments, resources, etc.)
 npm run seed
 ```
+
+---
+
+## Deploying
+
+The web app is static (Netlify); the API is a long-running Node server with a
+WebSocket, so it needs a Node host (Render, Railway, Fly…), not Netlify.
+
+**1. API** — on your Node host, from the repo root:
+
+| Setting | Value |
+|---|---|
+| Build | `npm --prefix apps/api install --include=dev && npm --prefix apps/api run build` |
+| Start | `npm start` |
+| Health check | `/api/health` |
+| Env | `NODE_ENV=production`, `DATABASE_URL`, `SESSION_SECRET` (required) |
+
+`--include=dev` matters: hosts set `NODE_ENV=production` during install, which
+skips devDependencies, and both the build (esbuild) and `npm start` (cross-env)
+need them.
+
+Uploaded images go to `apps/api/uploads` on local disk. Hosts with an
+ephemeral filesystem wipe them on every redeploy — attach a persistent disk.
+
+**2. Web** — on Netlify:
+
+1. In `apps/web/public/_redirects`, replace `YOUR-API-HOST` with the API host.
+2. Set the build env var `VITE_WS_URL=wss://<api-host>/ws` (live chat).
+3. Redeploy. Check `https://<your-site>/api/health` returns JSON.
 
 ---
 

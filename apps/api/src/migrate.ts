@@ -21,6 +21,8 @@ async function migrate() {
     await db.execute(sql`UPDATE pets SET listing_type = 'adopt' WHERE listing_type IS NULL;`);
     await db.execute(sql`ALTER TABLE pets ALTER COLUMN listing_type SET DEFAULT 'adopt';`);
     await db.execute(sql`ALTER TABLE pets ALTER COLUMN listing_type SET NOT NULL;`);
+    // Selling pets was retired; old "sell" listings become ordinary adoptions.
+    await db.execute(sql`UPDATE pets SET listing_type = 'adopt' WHERE listing_type = 'sell';`);
     
     // Appointments: where the visit happens (dropdown selections + pinned point)
     await db.execute(sql`ALTER TABLE appointments ADD COLUMN IF NOT EXISTS location_country TEXT;`);

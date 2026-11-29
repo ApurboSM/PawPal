@@ -24,6 +24,15 @@ app.use(
   }),
 );
 
+/** Network-level DB failures (Neon asleep/archived, DNS, timeout), as opposed to a bad query. */
+const DB_DOWN_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "57P01", "57P03"]);
+function isDatabaseUnavailable(err: any): boolean {
+  // The Neon driver rejects with the WebSocket's ErrorEvent itself; the socket error is on `.error`.
+  if (err?.constructor?.name === "ErrorEvent") return true;
+  if (DB_DOWN_CODES.has(err?.code) || DB_DOWN_CODES.has(err?.error?.code)) return true;
+  return /connection terminated|timeout exceeded when trying to connect/i.test(String(err?.message));
+}
+
 function summarizeForLog(body: unknown) {
   if (body == null) return body;
   if (Array.isArray(body)) return { type: "array", length: body.length };
@@ -73,12 +82,28 @@ app.use((req, res, next) => {
 (async () => {
   const server = await registerRoutes(app);
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
+  // Unknown API routes answer in JSON like every other API response, instead of
+  // Express's HTML "Cannot POST" page, which clients would otherwise display raw.
+  app.use("/api", (_req, res) => {
+    res.status(404).json({ message: "Not found" });
+  });
 
-    res.status(status).json({ message });
-    throw err;
+  app.use((err: any, req: Request, res: Response, next: NextFunction) => {
+    if (res.headersSent) return next(err);
+
+    const status = err.status || err.statusCode || 500;
+    if (status < 500) {
+      return res.status(status).json({ message: err.message || "Request failed" });
+    }
+
+    // 5xx details (SQL, hostnames, stack) stay in the log, never in the response.
+    console.error(`${req.method} ${req.path} failed:`, err);
+    if (isDatabaseUnavailable(err)) {
+      return res.status(503).json({
+        message: "PawPal is having trouble reaching its database. Please try again in a moment.",
+      });
+    }
+    res.status(status).json({ message: "Something went wrong on our side. Please try again." });
   });
 
   const port = Number(process.env.PORT ?? 5000);

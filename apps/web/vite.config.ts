@@ -34,6 +34,12 @@ export default defineConfig({
         target: "http://localhost:5000",
         changeOrigin: true,
       },
+      // Uploaded pet photos are served by the API; without this the browser
+      // gets index.html back and the <img> shows broken.
+      "/uploads": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+      },
       "/ws": {
         target: "ws://localhost:5000",
         ws: true,

@@ -2,7 +2,7 @@ import type { Express, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupAuth } from "./auth";
+import { setupAuth, verifyChatTicket } from "./auth";
 import { insertPetSchema, insertResourceSchema, insertAppointmentSchema, insertAdoptionApplicationSchema, insertTestimonialSchema, insertEmergencyContactSchema, insertPetMedicalRecordSchema, insertContactMessageSchema, submitPaymentSchema, paymentStatusValues } from "@pawpal/shared/schema";
 import { z } from "zod";
 import multer from "multer";
@@ -334,8 +334,15 @@ export function registerRoutes(app: Express): Server {
   app.put("/api/pets/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const petData = req.body;
-      
+      // Whitelist the editable fields. Passing req.body straight through let an
+      // owner rewrite any column — ownerId included, i.e. hand the pet to
+      // someone else — and relist it for sale.
+      const parsed = insertPetSchema.omit({ ownerId: true }).partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid pet details", errors: parsed.error.errors });
+      }
+      const petData = parsed.data;
+
       const existing = await storage.getPet(id);
       if (!existing) {
         return res.status(404).json({ message: "Pet not found" });
@@ -1236,43 +1243,66 @@ export function registerRoutes(app: Express): Server {
   // Store connected clients
   const clients = new Map<WebSocket, { userId?: number; username?: string; isAdmin?: boolean }>();
   
-  wss.on('connection', (ws) => {
-    console.log('Client connected to WebSocket');
+  wss.on('connection', (ws, req) => {
+    // Identity comes only from a server-signed ticket (see issueChatTicket).
+    // Anything the client claims about itself is ignored: trusting it let any
+    // visitor post as staff, or claim another user's id and receive their
+    // private messages.
     clients.set(ws, {});
-    
+    const ticket = new URL(req.url ?? "/", "http://localhost").searchParams.get("ticket");
+    const ticketUserId = verifyChatTicket(ticket);
+    // Listeners are attached synchronously below and await this, so a message
+    // sent the instant the socket opens is not lost while the user loads.
+    const identified = (async () => {
+      if (!ticketUserId) return;
+      try {
+        const user = await storage.getUser(ticketUserId);
+        if (user && clients.has(ws)) {
+          clients.set(ws, {
+            userId: user.id,
+            username: user.name || user.username,
+            isAdmin: user.role === "admin",
+          });
+        }
+      } catch (error) {
+        console.error("Chat: could not load ticket user, continuing as guest", error);
+      }
+    })();
+
     // Handle messages from clients
     ws.on('message', async (message) => {
+      await identified;
       try {
         const data = JSON.parse(message.toString());
-        console.log('Received message:', data);
-        
-        // Handle authentication
+
+        // Older clients still send this; answer with who the server says they are.
         if (data.type === 'auth') {
-          const { userId, username, isAdmin } = data;
-          clients.set(ws, { userId, username, isAdmin });
-          
-          // Send confirmation back to the client
-          ws.send(JSON.stringify({
-            type: 'auth_success',
-            data: { userId, username, isAdmin }
-          }));
-          
+          ws.send(JSON.stringify({ type: 'auth_success', data: clients.get(ws) ?? {} }));
           return;
         }
-        
+
         // Handle chat messages
         if (data.type === 'chat_message') {
+          const text = typeof data.message === "string" ? data.message.trim() : "";
+          if (!text || text.length > 2000) {
+            ws.send(JSON.stringify({
+              type: 'error',
+              data: { message: 'Messages must be between 1 and 2000 characters.' }
+            }));
+            return;
+          }
+
           const clientInfo = clients.get(ws);
           const clientMessageId =
             typeof data.clientMessageId === "string" ? data.clientMessageId : undefined;
-          
+
           // Create message object with sender info
           const messageToSend = {
             type: 'chat_message',
             data: {
               id: Date.now(), // Use timestamp as temporary ID
               clientMessageId,
-              message: data.message,
+              message: text,
               sender: {
                 userId: clientInfo?.userId || 'guest',
                 username: clientInfo?.username || 'Guest',
@@ -1313,18 +1343,23 @@ export function registerRoutes(app: Express): Server {
     
     // Handle client disconnection
     ws.on('close', () => {
-      console.log('Client disconnected from WebSocket');
       clients.delete(ws);
     });
-    
-    // Send welcome message
-    ws.send(JSON.stringify({
-      type: 'system_message',
-      data: {
-        message: 'Welcome to PawPal chat! If you\'re logged in, send an auth message to identify yourself.',
-        timestamp: new Date().toISOString()
-      }
-    }));
+
+    // Send welcome message once we know who connected.
+    identified.then(() => {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      const me = clients.get(ws);
+      ws.send(JSON.stringify({
+        type: 'system_message',
+        data: {
+          message: me?.userId
+            ? `Welcome to PawPal chat, ${me.username}!`
+            : 'Welcome to PawPal chat! Log in so our team knows who they are talking to.',
+          timestamp: new Date().toISOString()
+        }
+      }));
+    });
   });
   
   return httpServer;
