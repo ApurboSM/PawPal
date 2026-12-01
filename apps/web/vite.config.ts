@@ -29,6 +29,8 @@ export default defineConfig({
   server: {
     port: 5175,
     strictPort: true,
+    // quick tunnels get a random *.trycloudflare.com host; Vite 5.4+ blocks unknown hosts
+    allowedHosts: [".trycloudflare.com"],
     proxy: {
       "/api": {
         target: "http://localhost:5000",

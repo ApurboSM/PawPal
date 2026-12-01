@@ -40,6 +40,8 @@ const PaymentNewPageRoute = ROUTES["/payments/new"];
 const PaymentDetailPageRoute = PAYMENT_DETAIL_ROUTE;
 const AdminPageRoute = ROUTES["/admin"];
 const ContactPageRoute = ROUTES["/contact"];
+const DonatePageRoute = ROUTES["/donate"];
+const WhiskerWallPageRoute = ROUTES["/whisker-wall"];
 const PrivacyPolicyPageRoute = ROUTES["/privacy-policy"];
 const TermsOfServicePageRoute = ROUTES["/terms-of-service"];
 const CookiePolicyPageRoute = ROUTES["/cookie-policy"];
@@ -68,6 +70,8 @@ function Router() {
       <ProtectedRoute path="/profile" component={ProfilePageRoute} />
       <ProtectedRoute path="/admin" component={AdminPageRoute} />
       <Route path="/contact" component={ContactPageRoute} />
+      <Route path="/donate" component={DonatePageRoute} />
+      <Route path="/whisker-wall" component={WhiskerWallPageRoute} />
       <Route path="/privacy-policy" component={PrivacyPolicyPageRoute} />
       <Route path="/terms-of-service" component={TermsOfServicePageRoute} />
       <Route path="/cookie-policy" component={CookiePolicyPageRoute} />

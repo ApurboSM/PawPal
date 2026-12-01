@@ -20,6 +20,8 @@ export const ROUTES: Record<string, LazyRoute> = {
   "/payments": createLazyRoute(() => import("@/pages/payments-page")),
   "/payments/new": createLazyRoute(() => import("@/pages/payment-new-page")),
   "/contact": createLazyRoute(() => import("@/pages/contact-page")),
+  "/donate": createLazyRoute(() => import("@/pages/donate-page")),
+  "/whisker-wall": createLazyRoute(() => import("@/pages/whisker-wall-page")),
   "/profile": createLazyRoute(() => import("@/pages/profile-page")),
   "/admin": createLazyRoute(() => import("@/pages/admin-page")),
   "/privacy-policy": createLazyRoute(() => import("@/pages/privacy-policy-page")),
@@ -45,7 +47,7 @@ const PREFIX_ROUTES: Array<[string, LazyRoute]> = [
 ];
 
 /** The five bottom-tab destinations, warmed once the browser goes idle. */
-export const PRIMARY_ROUTES = ["/", "/pets", "/emergency", "/resources", "/appointments"];
+export const PRIMARY_ROUTES = ["/", "/donate", "/pets", "/emergency", "/resources", "/appointments"];
 
 /** Strips query/hash so "/auth?next=/appointments" still resolves. */
 function toPathname(href: string) {

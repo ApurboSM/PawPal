@@ -14,7 +14,7 @@ const Testimonials = () => {
         <div className="text-center mb-12">
           <h2 className="text-3xl font-bold text-neutral-800 mb-2">Adoption Stories</h2>
           <p className="text-lg text-neutral-600 max-w-2xl mx-auto">
-            Hear from families who found their perfect companions through PawPal.
+            Hear from families who found their perfect companions through Biral Bari.
           </p>
         </div>
 

@@ -277,8 +277,8 @@ export default function AppointmentPage() {
   return (
     <>
       <Helmet>
-        <title>Book an Appointment - PawPal</title>
-        <meta name="description" content="Schedule a visit or veterinary appointment for your pet. Book meet & greets, vet check-ups, or grooming services at PawPal." />
+        <title>Book an Appointment - Biral Bari</title>
+        <meta name="description" content="Schedule a visit or veterinary appointment for your pet. Book meet & greets, vet check-ups, or grooming services at Biral Bari." />
       </Helmet>
       
       

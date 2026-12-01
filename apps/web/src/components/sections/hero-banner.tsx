@@ -115,22 +115,23 @@ export function HeroBanner({ title, subtitle, backgroundImage }: HeroBannerProps
           <p className="mb-7 max-w-lg text-lg text-white/90 drop-shadow-[0_1px_10px_hsl(var(--primary)/0.85)] sm:mb-8 sm:text-xl">{subtitle}</p>
           
           <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
-            <Link href="/pets" className="w-full sm:w-auto">
-              <Button 
+            <Link href="/donate" className="w-full sm:w-auto">
+              <Button
                 className="group min-h-12 w-full rounded-2xl bg-primary px-6 py-3 text-center font-semibold text-white shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-[3px] hover:bg-primary/90 hover:shadow-xl sm:w-auto"
                 size="lg"
               >
-                <PawPrint className="mr-2 h-5 w-5 group-hover:animate-bounce" />
-                Adopt a Pet
+                <Heart className="mr-2 h-5 w-5 fill-current group-hover:animate-bounce" />
+                Donate
               </Button>
             </Link>
-            <Link href="/appointments" className="w-full sm:w-auto">
-              <Button 
-                variant="outline" 
+            <Link href="/pets" className="w-full sm:w-auto">
+              <Button
+                variant="outline"
                 className="min-h-12 w-full rounded-2xl bg-white/80 px-6 py-3 text-center font-semibold text-primary shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-[3px] hover:bg-white hover:shadow-xl sm:w-auto"
                 size="lg"
               >
-                Book a Visit
+                <PawPrint className="mr-2 h-5 w-5" />
+                Adopt a Pet
               </Button>
             </Link>
           </div>

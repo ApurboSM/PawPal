@@ -5,6 +5,8 @@ import { Button } from "@/components/ui/button";
 
 /** Where a lost visitor most likely meant to go. */
 const RESCUE_LINKS = [
+  { href: "/donate", label: "Donate" },
+  { href: "/whisker-wall", label: "The Whisker Wall" },
   { href: "/pets", label: "Adoptable pets" },
   { href: "/appointments", label: "Book a visit" },
   { href: "/resources", label: "Care guides" },
@@ -23,10 +25,10 @@ export default function NotFound() {
   return (
     <>
       <Helmet>
-        <title>Page Not Found | PawPal</title>
+        <title>Page Not Found | Biral Bari</title>
         <meta
           name="description"
-          content="This PawPal page could not be found. Head back home or browse pets waiting for adoption."
+          content="This Biral Bari page could not be found. Head back home or browse pets waiting for adoption."
         />
         {/* A missing page has nothing worth indexing. */}
         <meta name="robots" content="noindex" />

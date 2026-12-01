@@ -2,7 +2,7 @@
 @tailwind components;
 @tailwind utilities;
 
-/* PawPal Custom Animations and Styles */
+/* Biral Bari Custom Animations and Styles */
 @keyframes pawPress {
   0% {
     transform: scale(1);
@@ -244,11 +244,13 @@
    --------------------------------------------------------------------------- */
 @layer components {
   .glass-panel {
+    /* Opaque enough to stay legible over dark sections too (the donate hero):
+       at 40–70% white the bar turned muddy mauve and the pink logo faded. */
     background-image: linear-gradient(
       160deg,
-      hsl(0 0% 100% / 0.72) 0%,
-      hsl(350 100% 99% / 0.52) 45%,
-      hsl(340 80% 95% / 0.42) 100%
+      hsl(0 0% 100% / 0.92) 0%,
+      hsl(350 100% 99% / 0.84) 45%,
+      hsl(340 80% 96% / 0.76) 100%
     );
     backdrop-filter: blur(28px) saturate(180%);
     -webkit-backdrop-filter: blur(28px) saturate(180%);
@@ -584,4 +586,13 @@
   .hero-paw {
     animation: none;
   }
+}
+
+/* Biral Bari's sign is backlit amber at night; the donation page echoes it.
+   Layered shadows: a tight core, then a wide soft bloom. Static by design. */
+.sign-glow {
+  text-shadow:
+    0 0 6px hsl(36 100% 75% / 0.9),
+    0 0 18px hsl(32 100% 62% / 0.65),
+    0 0 48px hsl(28 100% 55% / 0.45);
 }

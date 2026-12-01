@@ -512,8 +512,8 @@ export default function AdminPage() {
   return (
     <>
       <Helmet>
-        <title>Admin Dashboard - PawPal</title>
-        <meta name="description" content="Admin dashboard for managing pets, applications, resources, and more on the PawPal pet adoption platform." />
+        <title>Admin Dashboard - Biral Bari</title>
+        <meta name="description" content="Admin dashboard for managing pets, applications, resources, and more on the Biral Bari pet adoption platform." />
       </Helmet>
       
       

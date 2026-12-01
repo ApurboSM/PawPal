@@ -25,11 +25,10 @@ import {
 } from "@/components/ui/select";
 import { Checkbox } from "@/components/ui/checkbox";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, invalidatePetsQueries, queryClient } from "@/lib/queryClient";
+import { apiRequest, invalidatePetsQueries, queryClient, toApiError } from "@/lib/queryClient";
 import { Plus, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
-import { ToggleGroup, ToggleGroupItem } from "@/components/ui/toggle-group";
 
 const medicalRecordSchema = z.object({
   recordType: z.string().min(1, "Record type is required"),
@@ -47,7 +46,6 @@ const petListingSchema = z.object({
   age: z.coerce.number().int().min(0, "Age (months) must be 0 or greater"),
   gender: z.string().min(1, "Gender is required"),
   size: z.string().min(1, "Size is required"),
-  listingType: z.enum(["adopt", "sell"]).default("adopt"),
   status: z.enum(["available", "pending", "fostered", "adopted"]).default("available"),
   description: z.string().min(1, "Description is required"),
   imageUrl: z.string().url("Image URL must be a valid URL").optional().or(z.literal("")),
@@ -78,7 +76,6 @@ export default function PetRegisterPage() {
       age: 0,
       gender: "",
       size: "",
-      listingType: "adopt",
       status: "available",
       description: "",
       imageUrl: "",
@@ -105,10 +102,7 @@ export default function PetRegisterPage() {
           body: fd,
           credentials: "include",
         });
-        if (!uploadRes.ok) {
-          const text = await uploadRes.text();
-          throw new Error(text || "Failed to upload image");
-        }
+        if (!uploadRes.ok) throw await toApiError(uploadRes, "Failed to upload image");
         const uploaded = (await uploadRes.json()) as { url: string };
         imageUrl = uploaded.url;
       }
@@ -159,8 +153,8 @@ export default function PetRegisterPage() {
   return (
     <>
       <Helmet>
-        <title>Register / List a Pet - PawPal</title>
-        <meta name="description" content="List your pet for adoption or sale, including medical records and care details." />
+        <title>Register / List a Pet - Biral Bari</title>
+        <meta name="description" content="List a pet for adoption, including medical records and care details." />
       </Helmet>
 
 
@@ -177,32 +171,6 @@ export default function PetRegisterPage() {
               <Form {...form}>
                 <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-8">
                   <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                    <FormField
-                      control={form.control}
-                      name="listingType"
-                      render={({ field }) => (
-                        <FormItem className="md:col-span-2">
-                          <FormLabel className="sr-only">Adopt / Sell</FormLabel>
-                          <FormControl>
-                            <ToggleGroup
-                              type="single"
-                              value={field.value}
-                              onValueChange={(v) => v && field.onChange(v)}
-                              className="justify-start"
-                            >
-                              <ToggleGroupItem value="adopt" aria-label="List for adoption">
-                                Adopt
-                              </ToggleGroupItem>
-                              <ToggleGroupItem value="sell" aria-label="List for sale">
-                                Sell
-                              </ToggleGroupItem>
-                            </ToggleGroup>
-                          </FormControl>
-                          <FormMessage />
-                        </FormItem>
-                      )}
-                    />
-
                     <FormField
                       control={form.control}
                       name="name"

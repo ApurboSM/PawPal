@@ -179,10 +179,10 @@ export default function AuthPage() {
   return (
     <>
       <Helmet>
-        <title>Login or Sign Up - PawPal</title>
+        <title>Login or Sign Up - Biral Bari</title>
         <meta
           name="description"
-          content="Join PawPal to find your perfect pet companion. Login or sign up to access adoption applications, appointments, and more."
+          content="Join Biral Bari to find your perfect pet companion. Login or sign up to access adoption applications, appointments, and more."
         />
       </Helmet>
 
@@ -314,7 +314,7 @@ export default function AuthPage() {
                           <Card className="rounded-3xl border-primary/15 shadow-[0_18px_45px_-30px_rgba(255,105,180,0.7)]">
                             <CardHeader className="pb-3">
                               <CardTitle>Create an Account</CardTitle>
-                              <CardDescription>Join PawPal to start your pet adoption journey.</CardDescription>
+                              <CardDescription>Join Biral Bari to start your pet adoption journey.</CardDescription>
                             </CardHeader>
                             <CardContent>
                               <Form {...registerForm}>
@@ -484,7 +484,7 @@ export default function AuthPage() {
                 >
                   <div className="mb-6 flex items-center gap-2">
                     <PawPrint className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden="true" />
-                    <span className="text-2xl font-bold sm:text-3xl">PawPal</span>
+                    <span className="text-2xl font-bold sm:text-3xl">Biral Bari</span>
                   </div>
 
                   <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl">Find Your Forever Friend</h1>
@@ -506,10 +506,10 @@ export default function AuthPage() {
 
                   <figure className="rounded-2xl bg-white/15 p-5">
                     <blockquote className="text-sm italic leading-relaxed text-primary-foreground/95 sm:text-base">
-                      "Adopting from PawPal was the best decision we ever made. The process was seamless, and now we
-                      can't imagine life without our furry family member!"
+                      "We rescue, rehabilitate, and provide lifelong care for abandoned, injured, or vulnerable cats in
+                      Dhaka — a sanctuary just upstairs, powered by love (and coffee)."
                     </blockquote>
-                    <figcaption className="mt-2.5 text-sm font-semibold">— The Johnson Family</figcaption>
+                    <figcaption className="mt-2.5 text-sm font-semibold">— AniRBan Trust</figcaption>
                   </figure>
 
                   <p className="mt-6 flex items-center gap-2 text-sm text-primary-foreground/90">

@@ -111,7 +111,7 @@ export default function ResourceDetailPage() {
   return (
     <>
       <Helmet>
-        <title>{resource.title} - PawPal Resources</title>
+        <title>{resource.title} - Biral Bari Resources</title>
         <meta name="description" content={resource.summary} />
         <meta property="og:title" content={resource.title} />
         <meta property="og:description" content={resource.summary} />

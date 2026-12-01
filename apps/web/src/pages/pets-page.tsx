@@ -134,7 +134,7 @@ export default function PetsPage() {
   return (
     <>
       <Helmet>
-        <title>Adopt a Pet - PawPal</title>
+        <title>Adopt a Pet - Biral Bari</title>
         <meta name="description" content="Browse our available pets for adoption. Find dogs, cats, rabbits, birds and more looking for their forever homes." />
       </Helmet>
       

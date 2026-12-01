@@ -1,0 +1,14 @@
+# Netlify routing for PawPal. Copied into the build output as-is.
+#
+# BEFORE DEPLOYING: replace YOUR-API-HOST with the API's public host, no
+# scheme and no trailing slash — e.g. pawpal-api.onrender.com
+#
+# Status 200 makes these proxies, not redirects: the browser keeps talking to
+# the Netlify domain, so the login cookie works with no CORS setup. Without them
+# Netlify answers /api/* with its own 404 page, which is the signup failure.
+/api/*      https://YOUR-API-HOST/api/:splat      200
+/uploads/*  https://YOUR-API-HOST/uploads/:splat  200
+
+# Every other path is a client-side route: serve the app and let it render the
+# page (or its own 404). Real files such as /assets/* still win over this rule.
+/*          /index.html                           200

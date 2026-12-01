@@ -13,6 +13,7 @@ import {
 import { Button } from './button';
 import { useAuth } from '@/hooks/use-auth';
 import { useToast } from '@/hooks/use-toast';
+import { apiRequest } from '@/lib/queryClient';
 
 export function ChatWidget() {
   // Basic state
@@ -51,29 +52,33 @@ export function ChatWidget() {
   useEffect(() => {
     if (!isOpen) return;
     
-    const connectWebSocket = () => {
+    let cancelled = false;
+
+    const connectWebSocket = async () => {
       setConnectionStatus('connecting');
-      
-      // Determine WebSocket URL
-      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-      const wsUrl = `${protocol}//${window.location.host}/ws`;
-      
-      const ws = new WebSocket(wsUrl);
-      wsRef.current = ws;
-      
-      ws.onopen = () => {
-        console.log('WebSocket connection established');
-        setConnectionStatus('connected');
-        
-        // Send authentication info if the user is logged in
-        if (user) {
-          ws.send(JSON.stringify({
-            type: 'auth',
-            userId: user.id,
-            username: user.name || user.username,
-            isAdmin: user.role === 'admin'
-          }));
+
+      // Signed-in users prove who they are with a short-lived server-signed
+      // ticket; the server ignores any identity the page claims on its own.
+      let ticket = '';
+      if (user) {
+        try {
+          const res = await apiRequest('GET', '/api/chat/ticket');
+          ticket = (await res.json()).ticket ?? '';
+        } catch {
+          // Chat still works as a guest.
         }
+      }
+      if (cancelled) return;
+
+      // Netlify cannot proxy WebSockets, so production builds point straight at
+      // the API host via VITE_WS_URL; dev goes through Vite's /ws proxy.
+      const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      const base = import.meta.env.VITE_WS_URL || `${protocol}//${window.location.host}/ws`;
+      const ws = new WebSocket(ticket ? `${base}?ticket=${encodeURIComponent(ticket)}` : base);
+      wsRef.current = ws;
+
+      ws.onopen = () => {
+        setConnectionStatus('connected');
       };
       
       ws.onmessage = (event) => {
@@ -118,8 +123,9 @@ export function ChatWidget() {
     };
     
     connectWebSocket();
-    
+
     return () => {
+      cancelled = true;
       if (wsRef.current) {
         wsRef.current.close();
         wsRef.current = null;
@@ -272,7 +278,7 @@ export function ChatWidget() {
                 <PawPrint className="h-6 w-6" />
               </div>
               <div>
-                <h3 className="font-bold">PawPal Support</h3>
+                <h3 className="font-bold">Biral Bari Support</h3>
                 <p className="text-xs opacity-80">We usually respond in a few minutes</p>
               </div>
             </div>

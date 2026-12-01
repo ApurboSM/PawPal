@@ -107,7 +107,7 @@ export default function PaymentDetailPage() {
   return (
     <>
       <Helmet>
-        <title>{`Payment #${payment.id} - PawPal`}</title>
+        <title>{`Payment #${payment.id} - Biral Bari`}</title>
       </Helmet>
 
       <main className="min-h-screen bg-neutral-100 py-10">
@@ -164,7 +164,7 @@ export default function PaymentDetailPage() {
           {payment.adminNote && (
             <Card className="border-l-4 border-l-[#4A6FA5]">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Note from PawPal</CardTitle>
+                <CardTitle className="text-base">Note from Biral Bari</CardTitle>
               </CardHeader>
               <CardContent className="text-neutral-700">{payment.adminNote}</CardContent>
             </Card>

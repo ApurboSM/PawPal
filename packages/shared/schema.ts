@@ -89,6 +89,9 @@ export const pets = pgTable("pets", {
 
 export const insertPetSchema = createInsertSchema(pets, {
   goodWith: goodWithSchema,
+  // Pets are only listed for adoption now. "sell" stays a valid stored value so
+  // old rows still read, but no create or update can set it any more.
+  listingType: z.literal("adopt").optional(),
 }).pick({
   ownerId: true,
   name: true,

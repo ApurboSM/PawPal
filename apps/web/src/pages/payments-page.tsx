@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListRowsSkeleton } from "@/components/skeletons/page-skeletons";
 import {
-  PAYMENT_METHODS,
+  AVAILABLE_PAYMENT_METHODS,
   PAYMENT_PURPOSE_LABELS,
   PAYMENT_STATUS_META,
   findPaymentMethod,
@@ -33,10 +33,10 @@ export default function PaymentsPage() {
   return (
     <>
       <Helmet>
-        <title>My Payments - PawPal</title>
+        <title>My Payments - Biral Bari</title>
         <meta
           name="description"
-          content="Track the payments you have reported to PawPal and submit a new bKash, Rocket, Nagad, Upay or bank transfer."
+          content="Track the payments you have reported to Biral Bari and submit a new bKash, Rocket, Nagad, Upay or bank transfer."
         />
       </Helmet>
 
@@ -68,7 +68,7 @@ export default function PaymentsPage() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-3">
-                {PAYMENT_METHODS.map((method, index) => (
+                {AVAILABLE_PAYMENT_METHODS.map((method, index) => (
                   <motion.div
                     key={method.id}
                     initial={{ opacity: 0, y: 10 }}
