@@ -3,6 +3,7 @@ import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, verifyChatTicket } from "./auth";
+import { publicWriteLimiter, uploadLimiter, paymentLimiter } from "./security";
 import { insertPetSchema, insertResourceSchema, insertAppointmentSchema, insertAdoptionApplicationSchema, insertTestimonialSchema, insertEmergencyContactSchema, insertPetMedicalRecordSchema, insertContactMessageSchema, submitPaymentSchema, paymentStatusValues } from "@pawpal/shared/schema";
 import { z } from "zod";
 import multer from "multer";
@@ -126,7 +127,7 @@ export function registerRoutes(app: Express): Server {
     },
   });
 
-  app.post("/api/uploads/pet-image", isAuthenticated, upload.single("file"), async (req, res) => {
+  app.post("/api/uploads/pet-image", isAuthenticated, uploadLimiter, upload.single("file"), async (req, res) => {
     const file = (req as any).file as Express.Multer.File | undefined;
     if (!file) return res.status(400).json({ message: "No file uploaded" });
     return res.json({ url: `/uploads/${file.filename}` });
@@ -961,6 +962,7 @@ export function registerRoutes(app: Express): Server {
   app.post(
     "/api/uploads/payment-proof",
     isAuthenticated,
+    uploadLimiter,
     paymentProofUpload.single("file"),
     async (req, res) => {
       const file = (req as any).file as Express.Multer.File | undefined;
@@ -993,7 +995,7 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.post("/api/payments", isAuthenticated, async (req, res) => {
+  app.post("/api/payments", isAuthenticated, paymentLimiter, async (req, res) => {
     try {
       const parsed = submitPaymentSchema.safeParse(req.body);
       if (!parsed.success) {
@@ -1102,7 +1104,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // ---------- Contact ----------
-  app.post("/api/contact", async (req, res) => {
+  app.post("/api/contact", publicWriteLimiter, async (req, res) => {
     try {
       const parsed = insertContactMessageSchema
         .omit({ userId: true })
@@ -1136,7 +1138,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // ---------- Newsletter ----------
-  app.post("/api/newsletter", async (req, res) => {
+  app.post("/api/newsletter", publicWriteLimiter, async (req, res) => {
     const schema = z.object({
       email: z.string().email(),
     });
@@ -1299,7 +1301,9 @@ export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
   
   // Set up WebSocket server for real-time chat
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  // maxPayload matters more than the 2000-char content check below: without it
+  // ws buffers up to 100 MiB per frame and JSON.parse runs on all of it first.
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws', maxPayload: 16 * 1024 });
   
   // Store connected clients
   const clients = new Map<WebSocket, { userId?: number; username?: string; isAdmin?: boolean }>();
@@ -1312,6 +1316,34 @@ export function registerRoutes(app: Express): Server {
     clients.set(ws, {});
     const ticket = new URL(req.url ?? "/", "http://localhost").searchParams.get("ticket");
     const ticketUserId = verifyChatTicket(ticket);
+
+    // An absent or invalid ticket used to leave the socket open as a "guest" that
+    // could hold a connection indefinitely, broadcast to every other client, and
+    // probe which user ids were online. Chat requires an account.
+    if (!ticketUserId) {
+      ws.close(4401, "Authentication required");
+      clients.delete(ws);
+      return;
+    }
+
+    // Liveness: without this a half-open connection is never reaped.
+    let alive = true;
+    ws.on('pong', () => { alive = true; });
+
+    // Per-socket flood control. One socket could otherwise drive an unbounded
+    // broadcast fan-out to every other connected client.
+    const RATE_WINDOW_MS = 10_000;
+    const RATE_LIMIT = 20;
+    let windowStart = Date.now();
+    let sentInWindow = 0;
+    const overRateLimit = () => {
+      const now = Date.now();
+      if (now - windowStart > RATE_WINDOW_MS) {
+        windowStart = now;
+        sentInWindow = 0;
+      }
+      return ++sentInWindow > RATE_LIMIT;
+    };
     // Listeners are attached synchronously below and await this, so a message
     // sent the instant the socket opens is not lost while the user loads.
     const identified = (async () => {
@@ -1334,6 +1366,14 @@ export function registerRoutes(app: Express): Server {
     ws.on('message', async (message) => {
       await identified;
       try {
+        if (overRateLimit()) {
+          ws.send(JSON.stringify({
+            type: 'error',
+            data: { message: 'You are sending messages too quickly.' },
+          }));
+          return;
+        }
+
         const data = JSON.parse(message.toString());
 
         // Older clients still send this; answer with who the server says they are.
@@ -1375,15 +1415,16 @@ export function registerRoutes(app: Express): Server {
           
           // Broadcast to all clients or target a specific user
           if (data.recipientId) {
-            // Find the recipient and send the private message
+            // Echo to the sender regardless of whether the recipient is connected.
+            // Echoing only on a hit turned this into an oracle for enumerating
+            // which sequential user ids were currently online. Deliver to every
+            // session the recipient has open, not just the first one found.
             for (const [client, info] of clients.entries()) {
               if (info.userId === data.recipientId && client.readyState === WebSocket.OPEN) {
                 client.send(JSON.stringify(messageToSend));
-                // Also send back to the sender
-                ws.send(JSON.stringify(messageToSend));
-                break;
               }
             }
+            ws.send(JSON.stringify(messageToSend));
           } else {
             // Broadcast to all connected clients
             wss.clients.forEach((client) => {
@@ -1407,6 +1448,19 @@ export function registerRoutes(app: Express): Server {
       clients.delete(ws);
     });
 
+    // Reap half-open connections; without this they accumulate file descriptors.
+    const heartbeat = setInterval(() => {
+      if (!alive) {
+        ws.terminate();
+        clients.delete(ws);
+        clearInterval(heartbeat);
+        return;
+      }
+      alive = false;
+      ws.ping();
+    }, 30_000);
+    ws.on('close', () => clearInterval(heartbeat));
+
     // Send welcome message once we know who connected.
     identified.then(() => {
       if (ws.readyState !== WebSocket.OPEN) return;
@@ -1414,9 +1468,7 @@ export function registerRoutes(app: Express): Server {
       ws.send(JSON.stringify({
         type: 'system_message',
         data: {
-          message: me?.userId
-            ? `Welcome to PawPal chat, ${me.username}!`
-            : 'Welcome to PawPal chat! Log in so our team knows who they are talking to.',
+          message: `Welcome to PawPal chat, ${me?.username ?? "friend"}!`,
           timestamp: new Date().toISOString()
         }
       }));

@@ -3,10 +3,11 @@ import { Strategy as LocalStrategy } from "passport-local";
 import { Express } from "express";
 import session from "express-session";
 import { storage } from "./storage";
-import { hashPassword, comparePasswords } from "./password";
+import { hashPassword, comparePasswords, needsRehash } from "./password";
 import { User as SelectUser } from "@pawpal/shared/schema";
 import { z } from "zod";
 import { createHmac, timingSafeEqual } from "crypto";
+import { authLimiter } from "./security";
 
 // Mirrors the client-side registration form. `role` is intentionally absent so it
 // can never be supplied by the caller.
@@ -35,10 +36,16 @@ if (process.env.NODE_ENV === "production" && !process.env.SESSION_SECRET) {
 }
 const sessionSecret = process.env.SESSION_SECRET || "pawpal-session-secret";
 
+// Chat tickets get their own key. Reusing sessionSecret meant one leaked value
+// compromised both the login cookie and every socket ticket; the `chat:` prefix
+// was the only thing separating the two uses.
+const chatTicketSecret =
+  process.env.CHAT_TICKET_SECRET || `${sessionSecret}:chat-ticket-fallback`;
+
 const CHAT_TICKET_TTL_MS = 60_000; // only has to outlive opening the socket
 
 const signChat = (payload: string) =>
-  createHmac("sha256", sessionSecret).update(`chat:${payload}`).digest("base64url");
+  createHmac("sha256", chatTicketSecret).update(`chat:${payload}`).digest("base64url");
 
 /**
  * The chat socket lives on the API host while the site is served from Netlify,
@@ -68,8 +75,14 @@ export function setupAuth(app: Express) {
     resave: false,
     saveUninitialized: false,
     store: storage.sessionStore,
+    // Default name advertises the stack; a neutral one gives scanners less.
+    name: "pawpal.sid",
+    // Slide the expiry on activity so an active user is not logged out mid-task,
+    // while an abandoned session still ages out.
+    rolling: true,
     cookie: {
       maxAge: 1000 * 60 * 60 * 24 * 7, // 1 week
+      httpOnly: true,
       secure: process.env.NODE_ENV === "production",
       sameSite: "lax"
     }
@@ -87,6 +100,18 @@ export function setupAuth(app: Express) {
         if (!user || !(await comparePasswords(password, user.password))) {
           return done(null, false);
         }
+
+        // Upgrade hashes written under weaker scrypt parameters. This is the only
+        // moment the plaintext is available, and a failure here must not block
+        // an otherwise valid login.
+        if (needsRehash(user.password)) {
+          try {
+            await storage.updateUser(user.id, { password: await hashPassword(password) });
+          } catch (rehashError) {
+            console.error("Password rehash failed for user", user.id, rehashError);
+          }
+        }
+
         return done(null, user);
       } catch (error) {
         return done(error as Error);
@@ -105,7 +130,7 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/register", async (req, res, next) => {
+  app.post("/api/register", authLimiter, async (req, res, next) => {
     try {
       const parsed = registerBodySchema.safeParse(req.body);
       if (!parsed.success) {
@@ -150,17 +175,23 @@ export function setupAuth(app: Express) {
     }
   });
 
-  app.post("/api/login", (req, res, next) => {
+  app.post("/api/login", authLimiter, (req, res, next) => {
     passport.authenticate("local", (err: any, user: any, _info: any) => {
       if (err) return next(err);
       if (!user) return res.status(401).json({ message: "Invalid username or password" });
       
-      req.login(user, (err) => {
-        if (err) return next(err);
-        
-        // Remove password from response
-        const { password, ...userWithoutPassword } = user;
-        res.status(200).json(userWithoutPassword);
+      // Regenerate before establishing the login so a session id an attacker
+      // planted before sign-in cannot be reused afterwards (session fixation).
+      req.session.regenerate((regenerateErr) => {
+        if (regenerateErr) return next(regenerateErr);
+
+        req.login(user, (loginErr) => {
+          if (loginErr) return next(loginErr);
+
+          // Remove password from response
+          const { password, ...userWithoutPassword } = user;
+          res.status(200).json(userWithoutPassword);
+        });
       });
     })(req, res, next);
   });
@@ -168,7 +199,14 @@ export function setupAuth(app: Express) {
   app.post("/api/logout", (req, res, next) => {
     req.logout((err) => {
       if (err) return next(err);
-      res.sendStatus(200);
+
+      // req.logout alone only blanks req.session.passport: the session row stayed
+      // in the store and the cookie stayed in the browser.
+      req.session.destroy((destroyErr) => {
+        if (destroyErr) return next(destroyErr);
+        res.clearCookie("pawpal.sid");
+        res.sendStatus(200);
+      });
     });
   });
 
