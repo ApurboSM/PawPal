@@ -170,10 +170,8 @@ export function registerRoutes(app: Express): Server {
       res.json(pets);
     } catch (error) {
       console.error("Failed to fetch pets", error);
-      res.status(500).json({
-        message: "Failed to fetch pets",
-        error: error instanceof Error ? error.message : String(error),
-      });
+      // Detail stays in the log. Every other handler already follows this rule.
+      res.status(500).json({ message: "Failed to fetch pets" });
     }
   });
 
@@ -223,6 +221,13 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/pets/:id/favorite", isAuthenticated, async (req, res) => {
     try {
       const petId = Number(req.params.id);
+      if (!Number.isInteger(petId) || petId <= 0) {
+        return res.status(400).json({ message: "Invalid pet id" });
+      }
+      if (!(await storage.getPet(petId))) {
+        return res.status(404).json({ message: "Pet not found" });
+      }
+
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -450,9 +455,12 @@ export function registerRoutes(app: Express): Server {
   app.put("/api/resources/:id", isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const resourceData = req.body;
-      
-      const updatedResource = await storage.updateResource(id, resourceData);
+      const parsed = insertResourceSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid resource data", errors: parsed.error.issues });
+      }
+
+      const updatedResource = await storage.updateResource(id, parsed.data);
       
       if (!updatedResource) {
         return res.status(404).json({ message: "Resource not found" });
@@ -585,7 +593,6 @@ export function registerRoutes(app: Express): Server {
           type: z.string(),
           date: z.coerce.date(),
           notes: z.string().optional(),
-          participantUserId: z.number().nullable().optional(),
           // Optional on the wire: the quick-book widget on the home page posts
           // without a location, the appointments page always sends one.
           locationCountry: z.string().optional(),
@@ -599,13 +606,15 @@ export function registerRoutes(app: Express): Server {
         })
         .parse(req.body);
 
-      let participantUserId = body.participantUserId ?? null;
       const petId = body.petId ?? null;
 
-      // If this is a pet meetup appointment, auto-link the pet owner as the second participant.
-      if (!participantUserId && petId) {
+      // The second participant is always derived from the pet's owner, never taken
+      // from the request. Accepting it from the body let any user drop an
+      // appointment — with a date and a street address — into a stranger's list.
+      let participantUserId: number | null = null;
+      if (petId) {
         const pet = await storage.getPet(petId);
-        participantUserId = (pet as any)?.ownerId ?? null;
+        participantUserId = pet?.ownerId ?? null;
       }
 
       const appointmentData = insertAppointmentSchema.parse({
@@ -651,7 +660,19 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      const updatedAppointment = await storage.updateAppointment(id, req.body);
+      // Ownership is whatever the row already says. Accepting userId or
+      // participantUserId here would let the owner hand their appointment to a
+      // stranger, or inject rows into someone else's appointment list.
+      const parsed = insertAppointmentSchema
+        .omit({ userId: true, participantUserId: true })
+        .partial()
+        .extend({ status: z.enum(["scheduled", "completed", "cancelled"]).optional() })
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid appointment data", errors: parsed.error.issues });
+      }
+
+      const updatedAppointment = await storage.updateAppointment(id, parsed.data);
       res.json(updatedAppointment);
     } catch (error) {
       res.status(500).json({ message: "Failed to update appointment" });
@@ -760,8 +781,20 @@ export function registerRoutes(app: Express): Server {
   // Create a new testimonial (authenticated users only)
   app.post("/api/testimonials", isAuthenticated, async (req, res) => {
     try {
-      const testimonialData = insertTestimonialSchema.parse(req.body);
-      const testimonial = await storage.createTestimonial(testimonialData);
+      const parsed = insertTestimonialSchema
+        .omit({ name: true })
+        .extend({ rating: z.number().int().min(1).max(5) })
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid testimonial data", errors: parsed.error.issues });
+      }
+
+      // The display name comes from the session, not the body: it was free text,
+      // so any account could publish a testimonial under someone else's name.
+      const testimonial = await storage.createTestimonial({
+        ...parsed.data,
+        name: req.user!.name,
+      });
       res.status(201).json(testimonial);
     } catch (error) {
       if (error instanceof z.ZodError) {
@@ -856,7 +889,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      const updatedContact = await storage.updateEmergencyContact(id, req.body);
+      const parsed = insertEmergencyContactSchema.omit({ userId: true }).partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid emergency contact data", errors: parsed.error.issues });
+      }
+
+      const updatedContact = await storage.updateEmergencyContact(id, parsed.data);
       res.json(updatedContact);
     } catch (error) {
       res.status(500).json({ message: "Failed to update emergency contact" });
@@ -1125,7 +1163,7 @@ export function registerRoutes(app: Express): Server {
   });
   
   // Get all medical records for a specific pet
-  app.get("/api/pets/:petId/medical-records", async (req, res) => {
+  app.get("/api/pets/:petId/medical-records", isAuthenticated, async (req, res) => {
     try {
       const petId = parseInt(req.params.petId);
       const pet = await storage.getPet(petId);
@@ -1133,7 +1171,12 @@ export function registerRoutes(app: Express): Server {
       if (!pet) {
         return res.status(404).json({ message: "Pet not found" });
       }
-      
+
+      // Matches the single-record route below, which already enforced this.
+      if (pet.ownerId !== req.user!.id && req.user!.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
       const records = await storage.getPetMedicalRecordsByPet(petId);
       res.json(records);
     } catch (error) {
@@ -1176,6 +1219,16 @@ export function registerRoutes(app: Express): Server {
           notes: z.string().nullable().optional(),
         })
         .parse(req.body);
+
+      // The body chooses the pet; without this check any user could attach
+      // medical history to a stranger's listing.
+      const targetPet = await storage.getPet(recordData.petId);
+      if (!targetPet) {
+        return res.status(404).json({ message: "Pet not found" });
+      }
+      if (targetPet.ownerId !== req.user!.id && req.user!.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       
       const record = await storage.createPetMedicalRecord({
         ...recordData,
@@ -1206,7 +1259,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      const updatedRecord = await storage.updatePetMedicalRecord(id, req.body);
+      const parsed = insertPetMedicalRecordSchema
+        .omit({ userId: true, petId: true })
+        .partial()
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid medical record data", errors: parsed.error.issues });
+      }
+
+      const updatedRecord = await storage.updatePetMedicalRecord(id, parsed.data);
       res.json(updatedRecord);
     } catch (error) {
       res.status(500).json({ message: "Failed to update medical record" });

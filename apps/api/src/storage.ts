@@ -37,7 +37,10 @@ import connectPg from "connect-pg-simple";
 import { db as rawDb, pool as rawPool, hasDatabaseUrl } from "./db";
 import { hashPassword } from "./password";
 
-const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
+// Local-development convenience only. MemStorage is unreachable in production:
+// the export at the bottom of this file refuses to fall back to it when
+// NODE_ENV=production. Real admins are created with `npm run create-admin`.
+const DEV_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
 
 // DatabaseStorage is only instantiated when DATABASE_URL is present, so we can safely
 // treat these as non-null within this module's DB-only code paths.
@@ -179,9 +182,9 @@ export class MemStorage implements IStorage {
       checkPeriod: 86400000, // prune expired sessions every 24h
     });
     
-    // Initialize with admin user. createUser stores the password verbatim, so it has
+    // Dev-only admin. createUser stores the password verbatim, so it has
     // to arrive already hashed or login can never verify it.
-    void hashPassword(DEFAULT_ADMIN_PASSWORD).then((password) =>
+    void hashPassword(DEV_ADMIN_PASSWORD).then((password) =>
       this.createUser({
         username: "admin",
         password,
@@ -777,8 +780,15 @@ export class DatabaseStorage implements IStorage {
       createTableIfMissing: true 
     });
     
-    // Seed initial data if needed - we'll do this via migrations
-    this.seedInitialData();
+    // Nothing is seeded automatically. Creating an admin account against a real
+    // database on first boot meant a fresh production deploy shipped with known
+    // credentials; demo pets likewise do not belong in a live database.
+    // Use `npm run create-admin`, and `SEED_DEMO_DATA=true npm run seed` for fixtures.
+    if (process.env.SEED_DEMO_DATA === "true") {
+      void this.seedInitialData().catch((error) => {
+        console.error("Demo seeding failed:", error);
+      });
+    }
   }
   
   // Users
@@ -1106,21 +1116,9 @@ export class DatabaseStorage implements IStorage {
   private async seedInitialData() {
     try {
       // Check if we have any existing users
-      const existingUsers = await db.select({ count: count() }).from(users);
       const existingPets = await db.select({ count: count() }).from(pets);
       const existingResources = await db.select({ count: count() }).from(resources);
       const existingTestimonials = await db.select({ count: count() }).from(testimonials);
-      
-      // Create admin user if doesn't exist
-      if (existingUsers[0].count === 0) {
-        await this.createUser({
-          username: "admin",
-          password: await hashPassword(DEFAULT_ADMIN_PASSWORD),
-          email: "admin@pawpal.com",
-          name: "Admin User",
-          role: "admin"
-        });
-      }
       
       // Seed pets if needed
       if (existingPets[0].count === 0) {
@@ -1314,4 +1312,16 @@ export class DatabaseStorage implements IStorage {
 }
 
 // Use DB storage when configured; otherwise fall back to in-memory storage for local dev.
+//
+// The fallback is a developer convenience and a production hazard: without this
+// guard, a missing or misspelt DATABASE_URL let the site boot on MemStorage, accept
+// registrations, adoptions and payments, and lose every one of them on the next
+// restart — while looking healthy, because MemStorage seeds itself with content.
+if (!hasDatabaseUrl && process.env.NODE_ENV === "production") {
+  throw new Error(
+    "DATABASE_URL must be set in production. Refusing to start on in-memory storage, " +
+      "which would silently discard every write.",
+  );
+}
+
 export const storage: IStorage = hasDatabaseUrl ? new DatabaseStorage() : new MemStorage();
