@@ -23,7 +23,7 @@ import {
   PAYMENT_PURPOSE_LABELS,
   PAYMENT_STATUS_META,
   findPaymentMethod,
-  formatAmount,
+  formatAmountMinor,
 } from "@/lib/payment-methods";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -140,7 +140,7 @@ export default function PaymentDetailPage() {
                 <div>
                   <p className="text-sm text-neutral-600">Payment #{payment.id}</p>
                   <p className="text-3xl font-bold text-neutral-900">
-                    {formatAmount(payment.amount, payment.currency)}
+                    {formatAmountMinor(payment.amountMinor, payment.currency)}
                   </p>
                 </div>
               </div>

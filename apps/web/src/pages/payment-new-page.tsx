@@ -159,7 +159,6 @@ export default function PaymentNewPage() {
         appointmentId,
         amount: values.amount,
         currency: "BDT",
-        receiverAccount: selectedMethod.account,
         senderName: values.senderName,
         senderAccount: values.senderAccount,
         transactionId: values.transactionId,

@@ -5,8 +5,9 @@ import { storage } from "./storage";
 import { setupAuth, verifyChatTicket } from "./auth";
 import { publicWriteLimiter, uploadLimiter, paymentLimiter } from "./security";
 import { imageUpload, uploadImage, UploadError, destroyImage, publicIdFromUrl, signedProofUrl } from "./uploads";
-import { insertPetSchema, insertResourceSchema, insertAppointmentSchema, insertAdoptionApplicationSchema, insertTestimonialSchema, insertEmergencyContactSchema, insertPetMedicalRecordSchema, insertContactMessageSchema, submitPaymentSchema, paymentStatusValues } from "@pawpal/shared/schema";
+import { toMinorUnits, paymentStatusTransitions, insertPetSchema, insertResourceSchema, insertAppointmentSchema, insertAdoptionApplicationSchema, insertTestimonialSchema, insertEmergencyContactSchema, insertPetMedicalRecordSchema, insertContactMessageSchema, submitPaymentSchema, paymentStatusValues } from "@pawpal/shared/schema";
 import { z } from "zod";
+import { receivingAccountFor } from "@pawpal/shared/payment-accounts";
 import { z as zod } from "zod";
 import { hasDatabaseUrl, pool } from "./db";
 import { Country } from "country-state-city";
@@ -1017,9 +1018,15 @@ export function registerRoutes(app: Express): Server {
         purpose: body.purpose,
         petId: body.petId ?? null,
         appointmentId: body.appointmentId ?? null,
-        amount: body.amount,
-        currency: body.currency || "BDT",
-        receiverAccount: body.receiverAccount ?? null,
+        // The wire format stays a decimal string so the form is unchanged; the
+        // stored figure is an exact integer count of poisha.
+        amountMinor: toMinorUnits(body.amount),
+        currency: body.currency,
+        // Still a customer claim an admin reconciles, not an authoritative
+        // figure. A gateway payment must set this to "server".
+        amountSource: "reported",
+        // Derived here, never taken from the request.
+        receiverAccount: receivingAccountFor(body.method),
         senderName: body.senderName,
         senderAccount: body.senderAccount,
         transactionId: body.transactionId,
@@ -1030,8 +1037,25 @@ export function registerRoutes(app: Express): Server {
         proofUrl: body.proofUrl ?? null,
       });
 
+      // onConflictDoNothing returns nothing when the unique index fires, which
+      // is the concurrent-duplicate case the read-then-write check above misses.
+      if (!payment) {
+        return res.status(409).json({
+          message: "That transaction ID has already been submitted",
+        });
+      }
+
+      await storage.recordPaymentEvent({
+        paymentId: payment.id,
+        eventType: "created",
+        toStatus: payment.status,
+        actorUserId: req.user!.id,
+        actorIp: req.ip ?? null,
+      });
+
       res.status(201).json(payment);
     } catch (error) {
+      console.error("Failed to submit payment", error);
       res.status(500).json({ message: "Failed to submit payment" });
     }
   });
@@ -1086,8 +1110,16 @@ export function registerRoutes(app: Express): Server {
 
       await storage.deletePayment(payment.id);
 
-      // Best effort: the row is gone either way, but an orphaned receipt would
-      // otherwise sit in storage forever.
+      await storage.recordPaymentEvent({
+        paymentId: payment.id,
+        eventType: "withdrawn",
+        fromStatus: payment.status,
+        actorUserId: req.user!.id,
+        actorIp: req.ip ?? null,
+      });
+
+      // Best effort: the row is soft-deleted either way, but an orphaned receipt
+      // would otherwise sit in storage forever.
       if (payment.proofUrl) {
         const publicId = publicIdFromUrl(payment.proofUrl);
         if (publicId) void destroyImage(publicId, "payment-proof");
@@ -1096,6 +1128,15 @@ export function registerRoutes(app: Express): Server {
       res.status(204).send();
     } catch {
       res.status(500).json({ message: "Failed to delete payment" });
+    }
+  });
+
+  /** The audit trail for one payment. */
+  app.get("/api/admin/payments/:id/events", isAdmin, async (req, res) => {
+    try {
+      res.json(await storage.getPaymentEvents(parseInt(req.params.id)));
+    } catch {
+      res.status(500).json({ message: "Failed to fetch payment history" });
     }
   });
 
@@ -1122,16 +1163,46 @@ export function registerRoutes(app: Express): Server {
         return res.status(400).json({ message: "Invalid review", errors: parsed.error.issues });
       }
 
-      const payment = await storage.updatePayment(parseInt(req.params.id), {
-        status: parsed.data.status,
+      const id = parseInt(req.params.id);
+      const existing = await storage.getPayment(id);
+      if (!existing || existing.deletedAt) {
+        return res.status(404).json({ message: "Payment not found" });
+      }
+
+      // Only declared transitions are allowed. Without this any status could be
+      // written over any other, including re-verifying a withdrawn claim.
+      const next = parsed.data.status;
+      const current = existing.status as keyof typeof paymentStatusTransitions;
+      if (next !== current && !paymentStatusTransitions[current]?.includes(next)) {
+        return res.status(409).json({
+          message: `Cannot change a ${current} payment to ${next}.`,
+        });
+      }
+
+      const payment = await storage.updatePayment(id, {
+        status: next,
         adminNote: parsed.data.adminNote ?? null,
         reviewedBy: req.user!.id,
         reviewedAt: new Date(),
       });
 
       if (!payment) return res.status(404).json({ message: "Payment not found" });
+
+      // The row keeps only the latest reviewer; the sequence lives here. This is
+      // what makes a later dispute answerable.
+      await storage.recordPaymentEvent({
+        paymentId: payment.id,
+        eventType: "status_changed",
+        fromStatus: current,
+        toStatus: next,
+        actorUserId: req.user!.id,
+        actorIp: req.ip ?? null,
+        note: parsed.data.adminNote ?? null,
+      });
+
       res.json(payment);
-    } catch {
+    } catch (error) {
+      console.error("Failed to update payment", error);
       res.status(500).json({ message: "Failed to update payment" });
     }
   });

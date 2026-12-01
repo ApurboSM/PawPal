@@ -182,6 +182,16 @@ export const PAYMENT_STATUS_META: Record<
   },
 };
 
+/**
+ * Formats a stored payment amount.
+ *
+ * Amounts are persisted as an integer count of poisha, so they have to be
+ * divided back out for display. Kept separate from formatAmount, which still
+ * takes the decimal string the submission form works with.
+ */
+export const formatAmountMinor = (amountMinor: number, currency = "BDT") =>
+  formatAmount((amountMinor / 100).toFixed(2), currency);
+
 export const formatAmount = (amount: string, currency = "BDT") =>
   `${currency === "BDT" ? "৳" : `${currency} `}${Number(amount).toLocaleString("en-US", {
     minimumFractionDigits: Number.isInteger(Number(amount)) ? 0 : 2,

@@ -29,8 +29,11 @@ import {
   payments,
   type Payment,
   type InsertPayment,
+  paymentEvents,
+  type PaymentEvent,
+  type InsertPaymentEvent,
 } from "@pawpal/shared/schema";
-import { eq, count, and, or, desc, sql } from "drizzle-orm";
+import { eq, count, and, or, desc, sql, isNull } from "drizzle-orm";
 import createMemoryStore from "memorystore";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
@@ -125,6 +128,8 @@ export interface IStorage {
   createPayment(payment: InsertPayment): Promise<Payment>;
   updatePayment(id: number, payment: Partial<Payment>): Promise<Payment | undefined>;
   deletePayment(id: number): Promise<boolean>;
+  recordPaymentEvent(event: InsertPaymentEvent): Promise<PaymentEvent>;
+  getPaymentEvents(paymentId: number): Promise<PaymentEvent[]>;
 
   // Session store
   sessionStore: session.Store;
@@ -141,6 +146,8 @@ export class MemStorage implements IStorage {
   private petMedicalRecords: Map<number, PetMedicalRecord>;
   private contactMessages: Map<number, ContactMessage>;
   private payments: Map<number, Payment>;
+  private paymentEvents: Map<number, PaymentEvent>;
+  private paymentEventIdCounter: number;
 
   public sessionStore: session.Store;
   
@@ -177,6 +184,8 @@ export class MemStorage implements IStorage {
     this.petMedicalRecordIdCounter = 1;
     this.contactMessageIdCounter = 1;
     this.paymentIdCounter = 1;
+    this.paymentEvents = new Map();
+    this.paymentEventIdCounter = 1;
 
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000, // prune expired sessions every 24h
@@ -576,12 +585,14 @@ export class MemStorage implements IStorage {
 
   async getPaymentsForUser(userId: number): Promise<Payment[]> {
     return Array.from(this.payments.values())
-      .filter((payment) => payment.userId === userId)
+      .filter((payment) => payment.userId === userId && !payment.deletedAt)
       .sort((a, b) => b.id - a.id);
   }
 
   async getAllPayments(): Promise<Payment[]> {
-    return Array.from(this.payments.values()).sort((a, b) => b.id - a.id);
+    return Array.from(this.payments.values())
+      .filter((payment) => !payment.deletedAt)
+      .sort((a, b) => b.id - a.id);
   }
 
   async findPaymentByTransaction(method: string, transactionId: string): Promise<Payment | undefined> {
@@ -612,7 +623,9 @@ export class MemStorage implements IStorage {
       userId: paymentData.userId,
       method: paymentData.method,
       purpose: paymentData.purpose,
-      amount: paymentData.amount,
+      amountMinor: paymentData.amountMinor,
+      amountSource: paymentData.amountSource ?? "reported",
+      deletedAt: null,
       senderName: paymentData.senderName,
       senderAccount: paymentData.senderAccount,
       transactionId: paymentData.transactionId,
@@ -632,7 +645,36 @@ export class MemStorage implements IStorage {
   }
 
   async deletePayment(id: number): Promise<boolean> {
-    return this.payments.delete(id);
+    // Soft delete, matching DatabaseStorage: the row stays so its transaction id
+    // is not freed for resubmission and the audit trail keeps its subject.
+    const payment = await this.getPayment(id);
+    if (!payment || payment.deletedAt) return false;
+    this.payments.set(id, { ...payment, deletedAt: new Date() });
+    return true;
+  }
+
+  async recordPaymentEvent(event: InsertPaymentEvent): Promise<PaymentEvent> {
+    const record: PaymentEvent = {
+      id: this.paymentEventIdCounter++,
+      createdAt: new Date(),
+      paymentId: event.paymentId,
+      eventType: event.eventType,
+      fromStatus: event.fromStatus ?? null,
+      toStatus: event.toStatus ?? null,
+      actorUserId: event.actorUserId ?? null,
+      actorIp: event.actorIp ?? null,
+      note: event.note ?? null,
+      payload: event.payload ?? null,
+      signatureVerified: event.signatureVerified ?? null,
+    };
+    this.paymentEvents.set(record.id, record);
+    return record;
+  }
+
+  async getPaymentEvents(paymentId: number): Promise<PaymentEvent[]> {
+    return Array.from(this.paymentEvents.values())
+      .filter((event) => event.paymentId === paymentId)
+      .sort((a, b) => a.id - b.id);
   }
 
   // Seed data functions
@@ -1072,12 +1114,16 @@ export class DatabaseStorage implements IStorage {
     return db
       .select()
       .from(payments)
-      .where(eq(payments.userId, userId))
+      .where(and(eq(payments.userId, userId), isNull(payments.deletedAt)))
       .orderBy(desc(payments.id));
   }
 
   async getAllPayments(): Promise<Payment[]> {
-    return db.select().from(payments).orderBy(desc(payments.id));
+    return db
+      .select()
+      .from(payments)
+      .where(isNull(payments.deletedAt))
+      .orderBy(desc(payments.id));
   }
 
   async findPaymentByTransaction(method: string, transactionId: string): Promise<Payment | undefined> {
@@ -1094,7 +1140,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPayment(paymentData: InsertPayment): Promise<Payment> {
-    const [payment] = await db.insert(payments).values(paymentData).returning();
+    // The duplicate check in the route is a read-then-write, so two concurrent
+    // submissions of the same transaction id both pass it. The unique index is
+    // the real guard; onConflictDoNothing turns a race into an empty result the
+    // caller reports as a 409, instead of a raw constraint violation surfacing
+    // as "Failed to submit payment".
+    const [payment] = await db
+      .insert(payments)
+      .values(paymentData)
+      .onConflictDoNothing()
+      .returning();
     return payment;
   }
 
@@ -1108,8 +1163,28 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deletePayment(id: number): Promise<boolean> {
-    const result = await db.delete(payments).where(eq(payments.id, id));
-    return (result.rowCount ?? 0) > 0;
+    // Soft delete. A hard delete let an admin erase a verified payment with no
+    // trace, and silently freed its (method, transaction_id) slot so the same
+    // receipt could be submitted again.
+    const [payment] = await db
+      .update(payments)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(payments.id, id), isNull(payments.deletedAt)))
+      .returning();
+    return Boolean(payment);
+  }
+
+  async recordPaymentEvent(event: InsertPaymentEvent): Promise<PaymentEvent> {
+    const [record] = await db.insert(paymentEvents).values(event).returning();
+    return record;
+  }
+
+  async getPaymentEvents(paymentId: number): Promise<PaymentEvent[]> {
+    return db
+      .select()
+      .from(paymentEvents)
+      .where(eq(paymentEvents.paymentId, paymentId))
+      .orderBy(paymentEvents.id);
   }
 
   // Seed initial data

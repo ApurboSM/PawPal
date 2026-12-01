@@ -10,8 +10,9 @@
     "build": "npm --prefix apps/web run build && npm --prefix apps/api run build",
     "start": "npm --prefix apps/api run start",
     "check": "npm --prefix apps/api run check && npm --prefix apps/web run check",
-    "db:push": "npm --prefix apps/api run db:push",
-    "seed": "npm --prefix apps/api run seed"
+    "seed": "npm --prefix apps/api run seed",
+    "db:migrate": "npm --prefix apps/api run db:migrate",
+    "test": "npm --prefix apps/api run test"
   },
   "devDependencies": {
     "concurrently": "^9.2.0"

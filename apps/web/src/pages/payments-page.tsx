@@ -13,7 +13,7 @@ import {
   PAYMENT_PURPOSE_LABELS,
   PAYMENT_STATUS_META,
   findPaymentMethod,
-  formatAmount,
+  formatAmountMinor,
 } from "@/lib/payment-methods";
 
 function StatusBadge({ status }: { status: string }) {
@@ -126,7 +126,7 @@ export default function PaymentsPage() {
 
                             <div className="min-w-[140px] flex-1">
                               <p className="font-semibold">
-                                {formatAmount(payment.amount, payment.currency)}
+                                {formatAmountMinor(payment.amountMinor, payment.currency)}
                                 <span className="ml-2 text-sm font-normal text-neutral-500">
                                   via {method?.name ?? payment.method}
                                 </span>
