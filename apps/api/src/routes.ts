@@ -53,6 +53,13 @@ export function registerRoutes(app: Express): Server {
       }
     }
 
+    // Deliberately terse in production. The detailed form described the
+    // deployment - storage backend and database reachability - to anyone who
+    // asked, which is free reconnaissance.
+    if (process.env.NODE_ENV === "production") {
+      return res.status(dbOk ? 200 : 503).json({ ok: dbOk });
+    }
+
     res.json({
       ok: true,
       storage: isDbConfigured ? "database" : "memory",
@@ -72,11 +79,13 @@ export function registerRoutes(app: Express): Server {
     return res.status(200).json({
       ok: true,
       service: "pawpal-api",
-      env: process.env.NODE_ENV ?? "development",
-      endpoints: {
-        health: "/health",
-        apiHealth: "/api/health",
-      },
+      // NODE_ENV is omitted in production for the same reason as above.
+      ...(process.env.NODE_ENV === "production"
+        ? {}
+        : {
+            env: process.env.NODE_ENV ?? "development",
+            endpoints: { health: "/health", apiHealth: "/api/health" },
+          }),
     });
   });
 

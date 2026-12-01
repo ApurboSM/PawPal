@@ -65,47 +65,94 @@ npm run dev
 npm run build
 npm run start
 
-# Push Drizzle schema (requires DATABASE_URL in apps/api/.env)
-npm run db:push
+# Apply pending database migrations (requires DATABASE_URL)
+npm run db:migrate
 
-# Seed sample data (pets, records, appointments, resources, etc.)
+# Quality gate — the same checks CI runs
+npm run check     # typecheck both apps
+npm run lint
+npm test          # authorization, payment and upload regression suite
+
+# Seed demo data. Refuses to run against production: these accounts share a
+# published password.
 npm run seed
 ```
+
+Schema changes are numbered SQL files in `apps/api/migrations`, applied once
+each and recorded in a `schema_migrations` table. There is no `db:push`:
+`drizzle-kit push` resolves schema drift destructively, with no review step and
+no rollback, which is not something to point at a live database.
 
 ---
 
 ## Deploying
 
-The web app is static (Netlify); the API is a long-running Node server with a
-WebSocket, so it needs a Node host (Render, Railway, Fly…), not Netlify.
+The web app is static (Vercel); the API is a long-running Node server with a
+WebSocket, so it needs a Node host (Render), not Vercel.
 
-**1. API** — on your Node host, from the repo root:
+### 1. API — Render
+
+`render.yaml` at the repo root is a blueprint covering all of this. Manually:
 
 | Setting | Value |
 |---|---|
-| Build | `npm --prefix apps/api install --include=dev && npm --prefix apps/api run build` |
-| Start | `npm start` |
+| Root directory | repo root (**not** `apps/api`) |
+| Build | `npm --prefix apps/api ci && npm --prefix apps/api run build` |
+| Start | `npm --prefix apps/api run start` |
 | Health check | `/api/health` |
-| Env | `NODE_ENV=production`, `DATABASE_URL`, `SESSION_SECRET` (required) |
+| Node version | from `.nvmrc` (24) |
 
-`--include=dev` matters: hosts set `NODE_ENV=production` during install, which
-skips devDependencies, and both the build (esbuild) and `npm start` (cross-env)
-need them.
+Root directory must be the repo root: the build aliases `@pawpal/shared` to
+`../../packages/shared`, which does not resolve from inside `apps/api`.
 
-Uploaded images go to `apps/api/uploads` on local disk. Hosts with an
-ephemeral filesystem wipe them on every redeploy — attach a persistent disk.
+Required environment variables — the API **refuses to boot** without them, and
+reports all problems at once:
 
-**2. Web** — on Netlify:
+| Variable | Notes |
+|---|---|
+| `NODE_ENV` | `production` |
+| `DATABASE_URL` | Postgres. Missing it used to silently fall back to in-memory storage. |
+| `SESSION_SECRET` | ≥32 chars. `node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"` |
+| `CHAT_TICKET_SECRET` | ≥32 chars, distinct from `SESSION_SECRET`. |
+| `WEB_ORIGIN` | Comma-separated allowed browser origins, e.g. the Vercel domain. Drives CORS **and** the CSRF origin check — a wrong value shows up as 403 on every POST. |
+| `CLOUDINARY_CLOUD_NAME` / `_API_KEY` / `_API_SECRET` | Image storage. |
 
-1. In `apps/web/public/_redirects`, replace `YOUR-API-HOST` with the API host.
-2. Set the build env var `VITE_WS_URL=wss://<api-host>/ws` (live chat).
-3. Redeploy. Check `https://<your-site>/api/health` returns JSON.
+Then, once per environment:
+
+```bash
+npm run db:migrate
+ADMIN_USERNAME=... ADMIN_EMAIL=... ADMIN_PASSWORD=... \
+  npm --prefix apps/api run create-admin
+```
+
+There is no default admin account. One used to be created automatically with
+the password `admin` whenever the users table was empty.
+
+### 2. Web — Vercel
+
+1. Import the repo with **root directory `apps/web`**. The Vite preset is correct.
+2. In `apps/web/vercel.json`, replace `YOUR-API-HOST` with the Render hostname
+   (e.g. `pawpal-api.onrender.com`) — no scheme, no trailing slash — and commit.
+   The status-200 rewrite proxies `/api/*` so the browser stays on one origin
+   and the session cookie keeps working.
+3. Set `VITE_WS_URL=wss://<api-host>/ws`. Required: Vercel rewrites do not carry
+   WebSockets, so the chat connects to Render directly. Without it the chat
+   silently fails while the rest of the site works.
+4. Deploy, then check `https://<your-site>/api/health` returns JSON.
+
+Uploaded images go to Cloudinary, not to either host's disk.
 
 ---
 
 ## Security
 
 Do not commit `.env` files, database URLs, or other secrets. Use the `env.example` files as templates only.
+
+The API enforces: cookie sessions regenerated on login and destroyed on logout,
+rate limits on login/registration/contact/uploads/payments, security headers
+and a CSP, a CSRF origin check on state-changing requests, magic-byte
+validation on uploads, and an append-only audit trail on payments. `npm test`
+is the regression net for all of it; CI runs it on every push.
 
 ---
 

@@ -84,7 +84,6 @@ export function ChatWidget() {
       ws.onmessage = (event) => {
         try {
           const data = JSON.parse(event.data);
-          console.log('Received message:', data);
           
           if (data.type === 'chat_message') {
             handleIncomingChatMessage(data.data);
@@ -117,7 +116,6 @@ export function ChatWidget() {
       };
       
       ws.onclose = () => {
-        console.log('WebSocket connection closed');
         setConnectionStatus('disconnected');
       };
     };
