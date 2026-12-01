@@ -95,7 +95,7 @@ export function registerRoutes(app: Express): Server {
       res.json(userWithoutPassword);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid profile data", errors: error.errors });
+        res.status(400).json({ message: "Invalid profile data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to update profile" });
       }
@@ -268,7 +268,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(pet);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid pet data", errors: error.errors });
+        res.status(400).json({ message: "Invalid pet data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create pet" });
       }
@@ -323,7 +323,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(pet);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid pet listing data", errors: error.errors });
+        res.status(400).json({ message: "Invalid pet listing data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create pet listing" });
       }
@@ -339,7 +339,7 @@ export function registerRoutes(app: Express): Server {
       // someone else — and relist it for sale.
       const parsed = insertPetSchema.omit({ ownerId: true }).partial().safeParse(req.body);
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid pet details", errors: parsed.error.errors });
+        return res.status(400).json({ message: "Invalid pet details", errors: parsed.error.issues });
       }
       const petData = parsed.data;
 
@@ -439,7 +439,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(resource);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid resource data", errors: error.errors });
+        res.status(400).json({ message: "Invalid resource data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create resource" });
       }
@@ -629,7 +629,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(appointment);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid appointment data", errors: error.errors });
+        res.status(400).json({ message: "Invalid appointment data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create appointment" });
       }
@@ -716,7 +716,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(application);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid application data", errors: error.errors });
+        res.status(400).json({ message: "Invalid application data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create adoption application" });
       }
@@ -765,7 +765,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(testimonial);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid testimonial data", errors: error.errors });
+        res.status(400).json({ message: "Invalid testimonial data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create testimonial" });
       }
@@ -834,7 +834,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(contact);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid emergency contact data", errors: error.errors });
+        res.status(400).json({ message: "Invalid emergency contact data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create emergency contact" });
       }
@@ -961,7 +961,7 @@ export function registerRoutes(app: Express): Server {
       if (!parsed.success) {
         return res.status(400).json({
           message: "Invalid payment details",
-          errors: parsed.error.errors,
+          errors: parsed.error.issues,
         });
       }
 
@@ -1046,7 +1046,7 @@ export function registerRoutes(app: Express): Server {
         .safeParse(req.body);
 
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid review", errors: parsed.error.errors });
+        return res.status(400).json({ message: "Invalid review", errors: parsed.error.issues });
       }
 
       const payment = await storage.updatePayment(parseInt(req.params.id), {
@@ -1073,7 +1073,7 @@ export function registerRoutes(app: Express): Server {
       if (!parsed.success) {
         return res.status(400).json({
           message: "Invalid contact message",
-          errors: parsed.error.errors,
+          errors: parsed.error.issues,
         });
       }
 
@@ -1184,7 +1184,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(record);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid medical record data", errors: error.errors });
+        res.status(400).json({ message: "Invalid medical record data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create medical record" });
       }

@@ -103,12 +103,8 @@ const locationSchema = z.object({
 
 const appointmentSchema = z.object({
   petId: z.number().nullable(),
-  type: z.string({
-    required_error: "Please select an appointment type",
-  }),
-  date: z.date({
-    required_error: "Please select a date",
-  }),
+  type: z.string({ error: "Please select an appointment type" }),
+  date: z.date({ error: "Please select a date" }),
   time: z
     .string()
     .regex(/^([01][0-9]|2[0-3]):[0-5][0-9]$/, "Please select a valid time"),

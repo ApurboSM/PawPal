@@ -29,6 +29,7 @@ import { apiRequest, invalidatePetsQueries, queryClient, toApiError } from "@/li
 import { Plus, Trash2 } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { useState } from "react";
+import { numberFromInput } from "@/lib/form-schemas";
 
 const medicalRecordSchema = z.object({
   recordType: z.string().min(1, "Record type is required"),
@@ -43,7 +44,7 @@ const petListingSchema = z.object({
   name: z.string().min(1, "Name is required"),
   species: z.string().min(1, "Species is required"),
   breed: z.string().min(1, "Breed is required"),
-  age: z.coerce.number().int().min(0, "Age (months) must be 0 or greater"),
+  age: numberFromInput(z.number().int().min(0, "Age (months) must be 0 or greater")),
   gender: z.string().min(1, "Gender is required"),
   size: z.string().min(1, "Size is required"),
   status: z.enum(["available", "pending", "fostered", "adopted"]).default("available"),
@@ -59,7 +60,8 @@ const petListingSchema = z.object({
   medicalRecords: z.array(medicalRecordSchema).optional(),
 });
 
-type PetListingForm = z.infer<typeof petListingSchema>;
+type PetListingInput = z.input<typeof petListingSchema>;
+type PetListingForm = z.output<typeof petListingSchema>;
 
 export default function PetRegisterPage() {
   const { toast } = useToast();
@@ -67,7 +69,7 @@ export default function PetRegisterPage() {
   const [imageFile, setImageFile] = useState<File | null>(null);
   const [imagePreviewUrl, setImagePreviewUrl] = useState<string>("");
 
-  const form = useForm<PetListingForm>({
+  const form = useForm<PetListingInput, unknown, PetListingForm>({
     resolver: zodResolver(petListingSchema),
     defaultValues: {
       name: "",
