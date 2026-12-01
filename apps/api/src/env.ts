@@ -61,7 +61,14 @@ const schema = z.object({
   SSLCOMMERZ_SANDBOX: z.enum(["true", "false"]).default("true"),
 });
 
-const parsed = schema.safeParse(process.env);
+// An env var set to the empty string means "not configured", not "configured
+// as empty" — hosting dashboards and CI both produce these. Dropping them lets
+// the optional() branches above behave the same way they do for a missing key.
+const presentEnv = Object.fromEntries(
+  Object.entries(process.env).filter(([, value]) => value !== undefined && value !== ""),
+);
+
+const parsed = schema.safeParse(presentEnv);
 
 if (!parsed.success) {
   const details = parsed.error.issues

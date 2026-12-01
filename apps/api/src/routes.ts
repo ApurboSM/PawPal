@@ -1,4 +1,4 @@
-import type { Express, Request, Response } from "express";
+import type { Express, NextFunction, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
@@ -14,7 +14,7 @@ import { Country } from "country-state-city";
 import { getPlacesInState, getTopLevelStates } from "./geo-hierarchy";
 
 // Middleware to check if user is authenticated
-const isAuthenticated = (req: Request, res: Response, next: Function) => {
+const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
   if (req.isAuthenticated()) {
     return next();
   }
@@ -22,11 +22,17 @@ const isAuthenticated = (req: Request, res: Response, next: Function) => {
 };
 
 // Middleware to check if user is an admin
-const isAdmin = (req: Request, res: Response, next: Function) => {
-  if (req.isAuthenticated() && req.user.role === "admin") {
-    return next();
+const isAdmin = (req: Request, res: Response, next: NextFunction) => {
+  // 401 and 403 mean different things, and this used to answer 403 to an
+  // anonymous caller while isAuthenticated answered 401 for the same state.
+  // The client distinguishes them: 401 is what tells it the session is gone.
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
   }
-  res.status(403).json({ message: "Forbidden" });
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Forbidden" });
+  }
+  return next();
 };
 
 export function registerRoutes(app: Express): Server {
