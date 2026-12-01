@@ -4,12 +4,9 @@ import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
 import { setupAuth, verifyChatTicket } from "./auth";
 import { publicWriteLimiter, uploadLimiter, paymentLimiter } from "./security";
+import { imageUpload, uploadImage, UploadError, destroyImage, publicIdFromUrl, signedProofUrl } from "./uploads";
 import { insertPetSchema, insertResourceSchema, insertAppointmentSchema, insertAdoptionApplicationSchema, insertTestimonialSchema, insertEmergencyContactSchema, insertPetMedicalRecordSchema, insertContactMessageSchema, submitPaymentSchema, paymentStatusValues } from "@pawpal/shared/schema";
 import { z } from "zod";
-import multer from "multer";
-import type { FileFilterCallback } from "multer";
-import path from "path";
-import fs from "fs";
 import { z as zod } from "zod";
 import { hasDatabaseUrl, pool } from "./db";
 import { Country } from "country-state-city";
@@ -106,32 +103,31 @@ export function registerRoutes(app: Express): Server {
   // ---------- Pet Routes ----------
 
   // ---------- Uploads ----------
-  // Store files in apps/api/uploads and serve them via /uploads (see src/index.ts).
-  const uploadDir = path.resolve(process.cwd(), "uploads");
-  fs.mkdirSync(uploadDir, { recursive: true });
+  // Images go to Cloudinary (see src/uploads.ts). They used to be written to
+  // local disk with a client-chosen extension and served by express.static,
+  // which was both a stored-XSS sink on the site's own origin and data loss on
+  // every Render redeploy.
 
-  const upload = multer({
-    storage: multer.diskStorage({
-      destination: (_req: Request, _file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) =>
-        cb(null, uploadDir),
-      filename: (_req: Request, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
-        const safeExt = path.extname(file.originalname || "").slice(0, 10) || ".png";
-        const name = `pet_${Date.now()}_${Math.random().toString(16).slice(2)}${safeExt}`;
-        cb(null, name);
-      },
-    }),
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
-    fileFilter: (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-      if (file.mimetype?.startsWith("image/")) return cb(null, true);
-      cb(new Error("Only image uploads are allowed"));
+  app.post(
+    "/api/uploads/pet-image",
+    isAuthenticated,
+    uploadLimiter,
+    imageUpload.single("file"),
+    async (req, res) => {
+      const file = (req as any).file as Express.Multer.File | undefined;
+      if (!file) return res.status(400).json({ message: "No file uploaded" });
+      try {
+        const { url } = await uploadImage(file.buffer, "pet");
+        return res.json({ url });
+      } catch (error) {
+        if (error instanceof UploadError) {
+          return res.status(error.status).json({ message: error.message });
+        }
+        console.error("Pet image upload failed", error);
+        return res.status(502).json({ message: "Could not store the image. Please try again." });
+      }
     },
-  });
-
-  app.post("/api/uploads/pet-image", isAuthenticated, uploadLimiter, upload.single("file"), async (req, res) => {
-    const file = (req as any).file as Express.Multer.File | undefined;
-    if (!file) return res.status(400).json({ message: "No file uploaded" });
-    return res.json({ url: `/uploads/${file.filename}` });
-  });
+  );
   
   // Get all pets with optional filters
   app.get("/api/pets", async (req, res) => {
@@ -943,31 +939,26 @@ export function registerRoutes(app: Express): Server {
   // in this app moves money, so every row lands as "pending" until an admin
   // matches it against the receiving account statement.
 
-  const paymentProofUpload = multer({
-    storage: multer.diskStorage({
-      destination: (_req: Request, _file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) =>
-        cb(null, uploadDir),
-      filename: (_req: Request, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
-        const safeExt = path.extname(file.originalname || "").slice(0, 10) || ".png";
-        cb(null, `payment_${Date.now()}_${Math.random().toString(16).slice(2)}${safeExt}`);
-      },
-    }),
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-      if (file.mimetype?.startsWith("image/")) return cb(null, true);
-      cb(new Error("Only image uploads are allowed"));
-    },
-  });
-
   app.post(
     "/api/uploads/payment-proof",
     isAuthenticated,
     uploadLimiter,
-    paymentProofUpload.single("file"),
+    imageUpload.single("file"),
     async (req, res) => {
       const file = (req as any).file as Express.Multer.File | undefined;
       if (!file) return res.status(400).json({ message: "No file uploaded" });
-      return res.json({ url: `/uploads/${file.filename}` });
+      try {
+        // Stored as a private asset: a receipt carries a wallet number and a name,
+        // and these previously sat at a guessable public URL with no auth.
+        const { url } = await uploadImage(file.buffer, "payment-proof");
+        return res.json({ url });
+      } catch (error) {
+        if (error instanceof UploadError) {
+          return res.status(error.status).json({ message: error.message });
+        }
+        console.error("Payment proof upload failed", error);
+        return res.status(502).json({ message: "Could not store the receipt. Please try again." });
+      }
     },
   );
 
@@ -1045,6 +1036,40 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
+  /**
+   * Serves a payment receipt.
+   *
+   * Receipts are stored as private Cloudinary assets, so they are not reachable
+   * by URL alone; this route re-checks ownership on every view and redirects to
+   * a short-lived signed URL. Previously the image sat at a public, guessable
+   * path containing someone's wallet number and name.
+   */
+  app.get("/api/payments/:id/proof", isAuthenticated, async (req, res) => {
+    try {
+      const payment = await storage.getPayment(parseInt(req.params.id));
+      if (!payment) return res.status(404).json({ message: "Payment not found" });
+
+      if (payment.userId !== req.user!.id && req.user!.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      if (!payment.proofUrl) {
+        return res.status(404).json({ message: "No receipt attached" });
+      }
+
+      const publicId = publicIdFromUrl(payment.proofUrl);
+      if (!publicId) {
+        // A pre-Cloudinary /uploads/... path. Those files did not survive the
+        // move off local disk, so say so rather than redirecting nowhere.
+        return res.status(410).json({ message: "This receipt is no longer available" });
+      }
+
+      res.set("Cache-Control", "private, no-store");
+      return res.redirect(signedProofUrl(publicId));
+    } catch {
+      return res.status(500).json({ message: "Failed to load receipt" });
+    }
+  });
+
   // Submitters can withdraw a claim while it is still untouched.
   app.delete("/api/payments/:id", isAuthenticated, async (req, res) => {
     try {
@@ -1060,6 +1085,14 @@ export function registerRoutes(app: Express): Server {
       }
 
       await storage.deletePayment(payment.id);
+
+      // Best effort: the row is gone either way, but an orphaned receipt would
+      // otherwise sit in storage forever.
+      if (payment.proofUrl) {
+        const publicId = publicIdFromUrl(payment.proofUrl);
+        if (publicId) void destroyImage(publicId, "payment-proof");
+      }
+
       res.status(204).send();
     } catch {
       res.status(500).json({ message: "Failed to delete payment" });

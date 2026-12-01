@@ -208,7 +208,7 @@ export function AdminPaymentsPanel() {
                         <div className="flex flex-wrap gap-2">
                           {payment.proofUrl && (
                             <Button variant="outline" size="sm" asChild>
-                              <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer">
+                              <a href={`/api/payments/${payment.id}/proof`} target="_blank" rel="noopener noreferrer">
                                 Slip
                               </a>
                             </Button>

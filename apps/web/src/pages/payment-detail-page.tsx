@@ -234,9 +234,9 @@ export default function PaymentDetailPage() {
               {payment.proofUrl && (
                 <div className="mt-4">
                   <p className="mb-2 text-sm text-neutral-500">Receipt you uploaded</p>
-                  <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={`/api/payments/${payment.id}/proof`} target="_blank" rel="noopener noreferrer">
                     <img
-                      src={payment.proofUrl}
+                      src={`/api/payments/${payment.id}/proof`}
                       alt="Payment receipt"
                       className="max-h-80 rounded-xl border object-contain transition-transform hover:scale-[1.01]"
                     />

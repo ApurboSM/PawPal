@@ -310,7 +310,18 @@ export const submitPaymentSchema = z
     branchName: z.string().trim().optional(),
     paidAt: z.coerce.date(),
     note: z.string().trim().max(500).optional(),
-    proofUrl: z.string().trim().optional(),
+    // Rendered into an <img src> and an admin-clicked <a href>, so it must be a
+    // URL we issued. Free text here allowed javascript: and attacker-hosted
+    // links on a page an admin trusts.
+    proofUrl: z
+      .string()
+      .trim()
+      .url("Receipt URL is not valid")
+      .refine(
+        (value) => value.startsWith("https://res.cloudinary.com/"),
+        "Receipt must be an uploaded file",
+      )
+      .optional(),
   })
   .refine((value) => value.method !== "bank" || Boolean(value.bankName), {
     message: "Bank name is required for bank transfers",

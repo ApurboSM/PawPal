@@ -1,7 +1,5 @@
 import "./env";
 import express, { type Request, Response, NextFunction } from "express";
-import path from "path";
-import fs from "fs";
 import compression from "compression";
 import { registerRoutes } from "./routes";
 import { applySecurity } from "./security";
@@ -19,18 +17,13 @@ app.use(compression());
 app.use(express.json({ limit: "100kb" }));
 app.use(express.urlencoded({ extended: false, limit: "100kb" }));
 
-// Serve uploaded files (pet images, etc.)
-const uploadDir = path.resolve(process.cwd(), "uploads");
-fs.mkdirSync(uploadDir, { recursive: true });
-app.use(
-  "/uploads",
-  express.static(uploadDir, {
-    // Files are written with unique names, so it's safe to cache aggressively.
-    maxAge: "30d",
-    immutable: true,
-    etag: true,
-  }),
-);
+// Uploads are served by Cloudinary, not from this process. The old
+// express.static("/uploads") mount was the sink half of a stored-XSS chain: the
+// upload routes let a client choose the file extension, and this served the
+// result as HTML on an origin the site proxies, with 30-day immutable caching.
+//
+// Rows written before the move still hold /uploads/... paths. They 404 rather
+// than resolving to anything executable, which is the safe failure.
 
 /** Network-level DB failures (Neon asleep/archived, DNS, timeout), as opposed to a bad query. */
 const DB_DOWN_CODES = new Set(["ECONNREFUSED", "ECONNRESET", "ETIMEDOUT", "ENOTFOUND", "EAI_AGAIN", "57P01", "57P03"]);
