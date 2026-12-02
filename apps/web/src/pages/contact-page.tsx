@@ -159,7 +159,7 @@ export default function ContactPage() {
                           <div>
                             <dt className="inline">{ANIRBAN.trustName}: </dt>
                             <dd className="inline">
-                              <a href={ANIRBAN.sanctuary.phoneHref} className="font-medium text-[#4A6FA5] hover:underline">
+                              <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap font-medium text-[#4A6FA5] hover:underline">
                                 {ANIRBAN.sanctuary.phone}
                               </a>
                             </dd>
@@ -167,7 +167,7 @@ export default function ContactPage() {
                           <div>
                             <dt className="inline">{ANIRBAN.cafe.name}: </dt>
                             <dd className="inline">
-                              <a href={ANIRBAN.cafe.phoneHref} className="font-medium text-[#4A6FA5] hover:underline">
+                              <a href={ANIRBAN.cafe.phoneHref} className="whitespace-nowrap font-medium text-[#4A6FA5] hover:underline">
                                 {ANIRBAN.cafe.phone}
                               </a>
                             </dd>

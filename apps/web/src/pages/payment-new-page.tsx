@@ -208,7 +208,7 @@ export default function PaymentNewPage() {
         <title>Submit a Payment - Biral Bari</title>
         <meta
           name="description"
-          content="Paid through bKash, Rocket, Nagad, Upay or bank transfer? Submit your transaction details so Biral Bari can confirm your payment."
+          content="Paid through bKash, Nagad or bank transfer? Submit your transaction details so Biral Bari can confirm your payment."
         />
       </Helmet>
 
@@ -224,7 +224,7 @@ export default function PaymentNewPage() {
             <h1 className="text-3xl font-bold">Submit a payment</h1>
             <p className="mt-2 text-neutral-600">
               Biral Bari does not charge your wallet or card. Send the money yourself from bKash,
-              Rocket, Nagad, Upay or your bank, then report the transaction here so we can match
+              Nagad or your bank, then report the transaction here so we can match
               it and confirm.
             </p>
           </div>

@@ -255,7 +255,7 @@ export function ChatWidget() {
 
   return (
     // Sits above the mobile bottom tab bar; drops back to the corner from lg up.
-    <div className="fixed bottom-[7.5rem] right-4 z-50 lg:bottom-6 lg:right-6">
+    <div className="chat-dock fixed right-4 z-50 lg:right-6">
       {/* Chat Toggle Button */}
       <Button
         onClick={toggleChat}
@@ -268,7 +268,7 @@ export function ChatWidget() {
 
       {/* Chat Window */}
       {isOpen && (
-        <div className="absolute bottom-20 right-0 w-[calc(100vw-2rem)] max-w-sm overflow-hidden rounded-xl border border-primary/20 bg-white shadow-xl transition-all-ease sm:w-96">
+        <div className="chat-panel absolute bottom-20 right-0 flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-xl border border-primary/20 bg-white shadow-xl transition-all-ease sm:w-96">
           {/* Header */}
           <div className="bg-gradient-to-r from-primary to-secondary p-4 text-white">
             <div className="flex items-center">
@@ -317,7 +317,7 @@ export function ChatWidget() {
           )}
 
           {/* Messages */}
-          <div className="h-80 overflow-y-auto p-4 bg-gray-50 flex flex-col space-y-3">
+          <div className="h-80 min-h-0 shrink overflow-y-auto p-4 bg-gray-50 flex flex-col space-y-3">
             {messages.map((message, index) => (
               <div
                 key={message.id || index}

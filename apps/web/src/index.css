@@ -437,6 +437,51 @@
   }
 }
 
+/* Chat button: above the bottom tab bar on small screens, in the corner from lg up.
+   The open panel never grows past the top of the viewport. */
+.chat-dock {
+  --chat-bottom: 7.5rem;
+  bottom: calc(var(--chat-bottom) + env(safe-area-inset-bottom, 0px));
+}
+.chat-panel {
+  max-height: calc(100dvh - var(--chat-bottom) - 6rem);
+}
+@media (min-width: 1024px) {
+  .chat-dock {
+    --chat-bottom: 1.5rem;
+  }
+}
+
+/* Landscape phones are ~375px tall: a top bar, a bottom tab bar and the chat
+   button would cover half the screen. Drop the tab bar (the menu drawer has the
+   same links) and slim the header down. */
+@media (max-width: 1023px) and (max-height: 500px) and (orientation: landscape) {
+  .bottom-tab-bar {
+    display: none;
+  }
+  body {
+    padding-bottom: env(safe-area-inset-bottom, 0px);
+  }
+  .site-footer {
+    margin-bottom: 0;
+    padding-bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+  }
+  .chat-dock {
+    --chat-bottom: 1rem;
+  }
+  header.site-header {
+    padding-top: 0.5rem;
+  }
+  /* Prefixed: Tailwind emits sm: variants after this file's rules. */
+  .site-header .site-nav {
+    padding-top: 0.25rem;
+    padding-bottom: 0.25rem;
+  }
+  .site-header .nav-tagline {
+    display: none;
+  }
+}
+
 /* --- Leaflet -------------------------------------------------------------- */
 
 /* Leaflet's panes sit at z-index 400-700 and its controls at 800-1000, which

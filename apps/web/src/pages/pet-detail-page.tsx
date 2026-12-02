@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { Heart, Calendar, MapPin, CheckCircle, AlertCircle, ArrowLeft, Wallet } from "lucide-react";
+import { Heart, Calendar, MapPin, CheckCircle, AlertCircle, ArrowLeft, Wallet, PawPrint } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailSkeleton } from "@/components/skeletons/page-skeletons";
 import { useMemo, useState } from "react";
@@ -240,11 +240,14 @@ export default function PetDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Pet Image */}
             <div className="lg:col-span-2">
-              <Card className="overflow-hidden mb-8">
-                <img 
-                  src={pet.imageUrl} 
-                  alt={`${pet.name} - ${pet.breed}`} 
-                  className="w-full h-[400px] object-cover"
+              <Card className="relative mb-8 overflow-hidden bg-primary/10">
+                {/* Shown if the photo is missing (pre-Cloudinary /uploads files are gone). */}
+                <PawPrint className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 text-primary/30" aria-hidden="true" />
+                <img
+                  src={pet.imageUrl}
+                  alt={`${pet.name} - ${pet.breed}`}
+                  onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+                  className="relative h-72 w-full object-cover sm:h-[400px]"
                 />
               </Card>
               

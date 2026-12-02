@@ -26,7 +26,7 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function PaymentsPage() {
-  const { data: payments, isLoading } = useQuery<Payment[]>({
+  const { data: payments, isLoading, isError, refetch } = useQuery<Payment[]>({
     queryKey: ["/api/payments"],
   });
 
@@ -36,7 +36,7 @@ export default function PaymentsPage() {
         <title>My Payments - Biral Bari</title>
         <meta
           name="description"
-          content="Track the payments you have reported to Biral Bari and submit a new bKash, Rocket, Nagad, Upay or bank transfer."
+          content="Track the payments you have reported to Biral Bari and submit a new bKash, Nagad or bank transfer."
         />
       </Helmet>
 
@@ -97,6 +97,13 @@ export default function PaymentsPage() {
             <CardContent>
               {isLoading ? (
                 <ListRowsSkeleton rows={3} />
+              ) : isError ? (
+                // Not "No payments yet": that would tell someone their payment vanished.
+                <div className="py-12 text-center" role="alert">
+                  <h3 className="mb-2 text-xl font-semibold">Couldn't load your payments</h3>
+                  <p className="mb-6 text-neutral-600">Your payments are safe. Please try again in a moment.</p>
+                  <Button variant="outline" onClick={() => refetch()}>Try again</Button>
+                </div>
               ) : payments && payments.length > 0 ? (
                 <ul className="space-y-3">
                   {payments.map((payment, index) => {

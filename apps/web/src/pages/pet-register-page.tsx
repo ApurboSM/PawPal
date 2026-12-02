@@ -321,7 +321,7 @@ export default function PetRegisterPage() {
                       <FormItem>
                         <FormLabel>Location</FormLabel>
                         <FormControl>
-                          <Input placeholder="New York, NY" {...field} />
+                          <Input placeholder="e.g. Bashundhara, Dhaka" {...field} />
                         </FormControl>
                         <FormMessage />
                       </FormItem>

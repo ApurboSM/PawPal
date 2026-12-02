@@ -102,7 +102,7 @@ export function Navbar() {
       {/* Fixed, not sticky: a sticky header occupies layout space, which pushed the
           hero down and exposed a strip of page background above it. The shell
           reserves --nav-h for normal pages; full-bleed sections opt out. */}
-      <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
+      <header ref={headerRef} className="site-header fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
         <motion.nav
           initial={prefersReducedMotion ? false : { y: -24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -112,7 +112,7 @@ export function Navbar() {
             "glass-panel container mx-auto rounded-[28px]",
             // Padding stays constant so the bar's height never changes: --nav-h is
             // a layout offset, and animating it would shift the page on scroll.
-            "px-3 py-2.5 transition-shadow duration-300 ease-out sm:px-6 sm:py-3",
+            "site-nav px-3 py-2.5 transition-shadow duration-300 ease-out sm:px-6 sm:py-3",
             isScrolled && "shadow-[0_16px_40px_-24px_hsl(340_80%_45%/0.5)]",
           )}
         >
@@ -120,7 +120,7 @@ export function Navbar() {
             {/* Logo */}
             <Link
               href="/"
-              className="group flex min-h-[44px] min-w-0 items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="group flex min-h-[44px] min-w-0 shrink-0 items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <span className="flex flex-shrink-0 items-center justify-center rounded-full bg-primary/10 p-2 transition-colors duration-200 group-hover:bg-primary/20">
                 <PawPrint className="h-5 w-5 text-primary sm:h-6 sm:w-6" aria-hidden="true" />
@@ -131,7 +131,7 @@ export function Navbar() {
                 <span className="truncate bg-gradient-to-r from-primary to-[hsl(332_72%_40%)] bg-clip-text text-lg font-bold text-transparent sm:text-2xl">
                   Biral Bari
                 </span>
-                <span className="hidden truncate text-xs text-muted-foreground sm:block">
+                <span className="nav-tagline hidden truncate text-xs text-muted-foreground sm:block">
                   Where Every Tail Finds a Tale
                 </span>
               </span>
@@ -175,7 +175,7 @@ export function Navbar() {
                         deferNavigation(() => navigateTo(href));
                       }}
                       className={cn(
-                        "relative z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium",
+                        "relative z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium xl:px-3",
                         "transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                         isEmergency
                           ? "text-red-600 hover:text-red-700"
@@ -198,12 +198,15 @@ export function Navbar() {
                 <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="Loading account" />
               ) : user ? (
                 <>
+                  {/* 1024–1279px: icon only, or a long name pushes the menu over the logo. */}
                   <Link
                     href="/profile"
+                    aria-label={`Profile: ${user.name}`}
+                    title={user.name}
                     className="flex items-center gap-2 rounded-full bg-white/50 px-3 py-2 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     <Heart className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden="true" />
-                    <span className="max-w-[8rem] truncate xl:max-w-[10rem]">{user.name}</span>
+                    <span className="hidden max-w-[10rem] truncate xl:inline">{user.name}</span>
                   </Link>
                   <DonateLink />
                   <Button

@@ -518,12 +518,12 @@ export default function ProfilePage() {
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <Table className="min-w-[680px]">
+                      <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>Pet</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Location</TableHead>
+                          <TableHead className="hidden sm:table-cell">Status</TableHead>
+                          <TableHead className="hidden md:table-cell">Location</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -532,19 +532,28 @@ export default function ProfilePage() {
                           <TableRow key={p.id}>
                             <TableCell>
                               <div className="flex items-center gap-3">
-                                <img src={p.imageUrl} alt={p.name} className="h-10 w-10 rounded object-cover" />
-                                <div>
+                                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded bg-primary/10">
+                                  <PawPrint className="h-4 w-4 text-primary/40" aria-hidden="true" />
+                                  <img
+                                    src={p.imageUrl}
+                                    alt={p.name}
+                                    onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+                                    className="absolute inset-0 h-full w-full object-cover"
+                                  />
+                                </span>
+                                <div className="min-w-0">
                                   <Link href={`/pets/${p.id}`} className="font-medium text-[#4A6FA5] underline">
                                     {p.name}
                                   </Link>
-                                  <div className="text-xs text-neutral-600">{p.breed}</div>
+                                  <div className="truncate text-xs text-neutral-600">{p.breed}</div>
+                                  <Badge className="mt-1 bg-[#6B8DB9] text-white sm:hidden">{p.status}</Badge>
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden sm:table-cell">
                               <Badge className="bg-[#6B8DB9] text-white">{p.status}</Badge>
                             </TableCell>
-                            <TableCell>{p.location}</TableCell>
+                            <TableCell className="hidden md:table-cell">{p.location}</TableCell>
                             <TableCell className="text-right">
                               <div className="inline-flex gap-2">
                                 <Dialog
@@ -578,8 +587,8 @@ export default function ProfilePage() {
                                         });
                                       }}
                                     >
-                                      <Pencil className="h-4 w-4 mr-1" />
-                                      Edit
+                                      <Pencil className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+                                      <span className="sr-only sm:not-sr-only">Edit</span>
                                     </Button>
                                   </DialogTrigger>
                                   <DialogContent className="max-w-2xl">
@@ -654,8 +663,8 @@ export default function ProfilePage() {
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
                                     <Button variant="destructive" size="sm">
-                                      <Trash2 className="h-4 w-4 mr-1" />
-                                      Delete
+                                      <Trash2 className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+                                      <span className="sr-only sm:not-sr-only">Delete</span>
                                     </Button>
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
@@ -698,15 +707,15 @@ export default function ProfilePage() {
                 <CardContent>
                   <Tabs defaultValue="upcoming" className="space-y-4">
                     <div className="overflow-x-auto">
-                      <TabsList className="bg-white/80 backdrop-blur-sm border border-[#F1DCE7] rounded-2xl p-1 h-auto inline-flex w-max min-w-full sm:min-w-0">
+                      <TabsList className="grid h-auto w-full grid-cols-2 rounded-2xl border border-[#F1DCE7] bg-white/80 p-1 backdrop-blur-sm sm:inline-flex sm:w-max">
                       <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-[#C97A9E] data-[state=active]:text-white data-[state=active]:shadow-sm">
-                        Upcoming Appointments
+                        Upcoming<span className="hidden sm:inline">&nbsp;Appointments</span>
                         <span className="ml-2 text-xs bg-white/75 text-[#845069] rounded-full px-2 py-0.5">
                           {upcomingAppointments.length}
                         </span>
                       </TabsTrigger>
                       <TabsTrigger value="past" className="rounded-xl px-4 py-2 data-[state=active]:bg-[#C97A9E] data-[state=active]:text-white data-[state=active]:shadow-sm">
-                        Past Appointments
+                        Past<span className="hidden sm:inline">&nbsp;Appointments</span>
                         <span className="ml-2 text-xs bg-white/75 text-[#845069] rounded-full px-2 py-0.5">
                           {pastAppointments.length}
                         </span>

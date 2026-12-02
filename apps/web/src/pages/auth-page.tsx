@@ -194,9 +194,9 @@ export default function AuthPage() {
       ) : (
         <main className="min-h-screen bg-gradient-to-b from-background via-white to-muted py-8 sm:py-12">
           <div className="container mx-auto max-w-7xl px-4">
-            <div className="grid grid-cols-1 items-start gap-6 lg:gap-8 xl:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
               {/* Auth card */}
-              <div className="w-full xl:col-span-5">
+              <div className="w-full lg:col-span-5">
                 <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
                   {/* The list is tinted and the active trigger is white, so the
                       selected tab is the one that stands out. */}
@@ -471,7 +471,7 @@ export default function AuthPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full xl:col-span-7"
+                className="w-full lg:col-span-7"
               >
                 <div
                   className="h-full rounded-3xl bg-primary p-6 text-primary-foreground shadow-[0_25px_60px_-35px_rgba(255,105,180,0.9)] sm:p-8 lg:p-10"
