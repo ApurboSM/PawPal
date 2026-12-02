@@ -638,8 +638,8 @@ export default function EmergencyPage() {
                 </p>
               </a>
               <a href="#emergency-contacts">
-                <Button variant="outline" className="w-full border-red-200 hover:bg-red-50 flex justify-start">
-                  <span className="bg-red-100 p-1.5 rounded-md mr-3">
+                <Button variant="outline" className="flex h-auto w-full justify-start whitespace-normal border-red-200 py-2.5 hover:bg-red-50">
+                  <span className="mr-3 shrink-0 rounded-md bg-red-100 p-1.5">
                     <MapPin className="h-4 w-4 text-red-600" />
                   </span>
                   <span className="text-sm text-left">See all nearby vets and 24-hour clinics</span>

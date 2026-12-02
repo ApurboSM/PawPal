@@ -370,7 +370,7 @@ export default function PetDetailPage() {
                     Take the next step in your adoption journey.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="flex flex-col gap-3">
                   <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                     <DialogTrigger asChild>
                       <Button 
@@ -470,7 +470,7 @@ export default function PetDetailPage() {
                 </CardContent>
                 <CardFooter className="text-sm text-neutral-500 bg-neutral-50 rounded-b-lg p-4">
                   <p>
-                    Questions about {pet.name}? Call us on <span className="text-[#4A6FA5]">{ANIRBAN.sanctuary.phone}</span>.
+                    Questions about {pet.name}? Call us on <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-[#4A6FA5] hover:underline">{ANIRBAN.sanctuary.phone}</a>.
                   </p>
                 </CardFooter>
               </Card>

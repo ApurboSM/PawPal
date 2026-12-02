@@ -132,7 +132,7 @@ export default function ContactPage() {
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
                         <MapPin className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="font-semibold text-lg">Visit Biral Bari</h3>
                         <p className="text-neutral-600 mt-1">
                           {ANIRBAN.addressLines[0]}
@@ -153,7 +153,7 @@ export default function ContactPage() {
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
                         <Phone className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="font-semibold text-lg">Call Us</h3>
                         <dl className="mt-1 space-y-1 text-neutral-600">
                           <div>
@@ -184,13 +184,13 @@ export default function ContactPage() {
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
                         <Facebook className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div>
+                      <div className="min-w-0">
                         <h3 className="font-semibold text-lg">Message Us</h3>
                         <a
                           href={ANIRBAN.cafe.facebook}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-1 inline-block font-medium text-[#4A6FA5] hover:underline"
+                          className="mt-1 inline-block break-all font-medium text-[#4A6FA5] hover:underline"
                         >
                           facebook.com{ANIRBAN.cafe.facebookHandle}
                         </a>
@@ -198,7 +198,7 @@ export default function ContactPage() {
                           href={ANIRBAN.cafe.instagram}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-1 block font-medium text-[#4A6FA5] hover:underline"
+                          className="mt-1 block break-all font-medium text-[#4A6FA5] hover:underline"
                         >
                           instagram.com{ANIRBAN.cafe.instagramHandle}
                         </a>
@@ -214,16 +214,16 @@ export default function ContactPage() {
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
                         <Clock className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div className="flex-1">
+                      <div className="min-w-0 flex-1">
                         <h3 className="font-semibold text-lg">Opening Hours</h3>
                         <div className="text-neutral-600 mt-1 space-y-1">
-                          <div className="flex justify-between gap-4">
+                          <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
                             <span>{ANIRBAN.sanctuaryName} sanctuary</span>
-                            <span>{ANIRBAN.sanctuary.hours}</span>
+                            <span className="font-medium text-foreground sm:text-right">{ANIRBAN.sanctuary.hours}</span>
                           </div>
-                          <div className="flex justify-between gap-4">
+                          <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
                             <span>Robbie Bobbie Café</span>
-                            <span className="text-right">{ANIRBAN.cafe.hours}</span>
+                            <span className="font-medium text-foreground sm:text-right">{ANIRBAN.cafe.hours}</span>
                           </div>
                         </div>
                       </div>
@@ -396,7 +396,7 @@ export default function ContactPage() {
                   <p className="text-neutral-600">
                     Yes. {ANIRBAN.cafe.name} on the {ANIRBAN.cafe.floor} is open {ANIRBAN.cafe.hours.toLowerCase()}, and
                     the {ANIRBAN.sanctuaryName} sanctuary is right upstairs. Call the trust on{" "}
-                    <a href={ANIRBAN.sanctuary.phoneHref} className="text-[#4A6FA5] hover:underline">
+                    <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-[#4A6FA5] hover:underline">
                       {ANIRBAN.sanctuary.phone}
                     </a>{" "}
                     before you come so someone can show you around.
@@ -413,7 +413,7 @@ export default function ContactPage() {
                     {ANIRBAN.impact.map((item) => (
                       <li key={item.label} className="flex justify-between gap-4">
                         <span>{item.label}</span>
-                        <span className="font-medium text-foreground">{item.display}</span>
+                        <span className="shrink-0 whitespace-nowrap font-medium text-foreground">{item.display}</span>
                       </li>
                     ))}
                   </ul>

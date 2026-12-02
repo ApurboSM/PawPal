@@ -30,6 +30,7 @@ const TRUST = "AniRBan Trust";
 const CAFE = "Robbie Bobbie Cat Café";
 const ARIF = "Arif Uddin";
 const AIYAZ = "Aiyaz";
+const VISITOR = "a visitor, via Google Maps";
 
 /** The lit "বিড়াল বাড়ি — A Project of Anirban Trust" sign, at night. */
 export const SIGN_PHOTO = photo(
@@ -74,6 +75,43 @@ export const BIRAL_BARI_PHOTOS: BiralBariPhoto[] = [
   photo("review-arif-14.webp", "A ginger cat lounging on the window bench beside its sleeping friends", ARIF, "cat", 750, 1000),
   photo("review-arif-06.webp", "Cats gathered on a blue cushion in the sanctuary's open hall", ARIF, "sanctuary", 750, 1000),
   photo("review-arif-05.webp", "The sanctuary's screened enclosure, seen from the rooftop, with cats on the shelves inside", ARIF, "sanctuary", 750, 1000),
+
+  // From the café's full Google Maps gallery. shortcut: credited generically —
+  // these were collected while signed out, when Maps hides each photo's
+  // uploader; swap in names if the gallery is re-read signed in.
+  photo("gallery-215.webp", "A ginger cat and a white cat asleep with their heads pressed together", VISITOR, "cat", 1000, 830),
+  photo("gallery-362.webp", "A crowd of cats gathered on the sanctuary floor, all looking the same way", VISITOR, "sanctuary", 750, 1000),
+  photo("gallery-339.webp", "A sleek black cat lounging on the platform of a cat tree", VISITOR, "cat", 750, 1000),
+  photo("gallery-511.webp", "A fluffy white cat curled up asleep on a woven mat", VISITOR, "cat", 1000, 750),
+  photo("gallery-295.webp", "A ginger cat stretched out upside down on a braided rug", VISITOR, "cat", 562, 1000),
+  photo("gallery-519.webp", "Six cats snoozing in a heap on a yellow cushion", VISITOR, "sanctuary", 1000, 751),
+  photo("gallery-131.webp", "A tabby cat sitting on a wall shelf, watching the room", VISITOR, "cat", 1000, 750),
+  photo("gallery-286.webp", "A black cat with green eyes sitting on a tiled floor", VISITOR, "cat", 750, 1000),
+  photo("gallery-016.webp", "Two cats napping on the levels of a green cat tree", VISITOR, "cat", 750, 1000),
+  photo("gallery-262.webp", "Dozens of cats seen from above, tangled together on the floor", VISITOR, "sanctuary", 1000, 1000),
+  photo("gallery-152.webp", "A ginger-and-white kitten stepping off a woven mat", VISITOR, "cat", 750, 1000),
+  photo("gallery-266.webp", "A cat curled up asleep inside a wooden exercise wheel", VISITOR, "cat", 753, 1000),
+  photo("gallery-128.webp", "A calico cat dozing on a cushion, another cat lying behind her", VISITOR, "cat", 1000, 1000),
+  photo("gallery-477.webp", "Cats on a plaid bed beside woven cat pods and a play tunnel", VISITOR, "sanctuary", 750, 1000),
+  photo("gallery-221.webp", "A white cat sitting on a wooden step under fairy lights", VISITOR, "cat", 750, 1000),
+  photo("gallery-157.webp", "A ginger cat resting on a wooden floor with its eyes half closed", VISITOR, "cat", 1000, 1000),
+  photo("gallery-528.webp", "A black cat perched inside a green cat tree by the window", VISITOR, "cat", 750, 1000),
+  photo("gallery-323.webp", "A floor full of cats milling about the sanctuary hall", VISITOR, "sanctuary", 1000, 750),
+  photo("gallery-213.webp", "A grey-and-white cat asleep on a scratching pad", VISITOR, "cat", 753, 1000),
+  photo("gallery-539.webp", "A cat peeking out of a round hidey-hole in a cat tree", VISITOR, "cat", 750, 1000),
+  photo("gallery-238.webp", "A white cat sprawled asleep in a sunny corner", VISITOR, "cat", 750, 1000),
+  photo("gallery-456.webp", "Cats lounging on a window bench and a striped rug in the sanctuary", VISITOR, "sanctuary", 750, 1000),
+  photo("gallery-217.webp", "A tabby cat sitting upright on a wooden floor, looking at the camera", VISITOR, "cat", 750, 1000),
+  photo("gallery-159.webp", "A cream cat resting on a window ledge, nibbling at the mesh", VISITOR, "cat", 753, 1000),
+  photo("gallery-253.webp", "A grey tabby cat stretched out on a mint-green wall perch", VISITOR, "cat", 753, 1000),
+  photo("gallery-374.webp", "A pile of cats curled up together on a patterned mat", VISITOR, "sanctuary", 562, 1000),
+  photo("gallery-133.webp", "A black cat sitting among food bowls, glancing over its shoulder", VISITOR, "cat", 753, 1000),
+  photo("gallery-250.webp", "A white cat with a tabby cap reaching down from a cushion", VISITOR, "cat", 750, 1000),
+  photo("gallery-270.webp", "Two pale cats asleep on a padded bench", VISITOR, "cat", 562, 1000),
+  photo("gallery-536.webp", "Cats napping on round woven poufs on the sanctuary floor", VISITOR, "sanctuary", 1000, 750),
+  photo("gallery-338.webp", "A tortoiseshell cat walking across the sanctuary floor", VISITOR, "cat", 750, 1000),
+  photo("gallery-465.webp", "A white cat with a black tail strolling down the hall", VISITOR, "cat", 750, 1000),
+  photo("gallery-561.webp", "Cats waiting around their bowls at feeding time", VISITOR, "sanctuary", 750, 1000),
 ];
 
 export const CAFE_PHOTOS: BiralBariPhoto[] = [

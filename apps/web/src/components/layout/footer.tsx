@@ -5,7 +5,7 @@ import { AnirbanLogo } from "@/components/brand/anirban-logo";
 
 export function Footer() {
   return (
-    <footer className="bg-gradient-to-b from-primary/5 to-primary/20 pt-16 pb-8 relative">
+    <footer className="site-footer bg-gradient-to-b from-primary/5 to-primary/20 pt-16 pb-8 relative">
       {/* Top curved border */}
       <div className="absolute -top-6 left-0 right-0 h-12 bg-background rounded-b-[50%] z-10"></div>
       
@@ -206,7 +206,6 @@ export function Footer() {
                   />
                 </a>
               </span>
-              .
             </p>
             <div className="flex space-x-6 mt-4 md:mt-0">
               <Link href="/privacy-policy" className="text-muted-foreground text-sm hover:text-primary transition-all-ease">

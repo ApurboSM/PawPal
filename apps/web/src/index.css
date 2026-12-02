@@ -430,6 +430,11 @@
     /* Bar (58px row + 12px padding) + its 12px bottom margin + breathing room. */
     padding-bottom: calc(6.5rem + env(safe-area-inset-bottom, 0px));
   }
+  /* Run the footer's tint down under the tab bar instead of leaving a white band. */
+  .site-footer {
+    margin-bottom: calc(-6.5rem - env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px));
+  }
 }
 
 /* --- Leaflet -------------------------------------------------------------- */

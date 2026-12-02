@@ -54,13 +54,13 @@ export default function WhiskerWallPage() {
         </header>
 
         <section className="container mx-auto px-4 pb-16" aria-label="Cat photos">
-          <ul className="columns-1 gap-4 sm:columns-2 lg:columns-3">
+          <ul className="columns-2 gap-3 sm:gap-4 lg:columns-3 2xl:columns-4">
             {PHOTOS.map((photo, index) => (
-              <li key={photo.src} className="mb-4 break-inside-avoid">
+              <li key={photo.src} className="mb-3 break-inside-avoid sm:mb-4">
                 <button
                   type="button"
                   onClick={() => setOpen(index)}
-                  className="group relative block w-full overflow-hidden rounded-2xl bg-muted shadow-sm ring-1 ring-border transition hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
+                  className="group relative block w-full overflow-hidden rounded-xl bg-muted sm:rounded-2xl shadow-sm ring-1 ring-border transition hover:shadow-lg focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary"
                   aria-label={`Open photo: ${photo.alt}`}
                 >
                   <img
