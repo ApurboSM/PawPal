@@ -40,14 +40,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError, apiRequest, queryClient, toApiError } from "@/lib/queryClient";
 
-// "pet_purchase" stays valid on the server for old records, but pets are no
-// longer sold here, so it is not offered for new payments.
-const paymentPurposes = [
-  "donation",
-  "adoption_fee",
-  "appointment_fee",
-  "other",
-] as const;
+const paymentPurposes = ["donation", "adoption_fee", "other"] as const;
 
 const baseFormSchema = z.object({
   purpose: z.enum(paymentPurposes),

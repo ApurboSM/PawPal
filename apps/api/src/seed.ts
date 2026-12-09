@@ -71,7 +71,7 @@ async function main() {
   const existingUsers = await db!.select().from(users);
   const userByUsername = new Map(existingUsers.map((u) => [u.username, u]));
 
-  const seedUsernames = ["owner1", "owner2", "owner3", "buyer1", "buyer2", "vethelper"];
+  const seedUsernames = ["owner1", "owner2", "owner3", "adopter1", "adopter2", "vethelper"];
   for (const username of seedUsernames) {
     if (userByUsername.has(username)) continue;
     const created = await db!
@@ -205,9 +205,9 @@ async function main() {
     await db!.insert(petMedicalRecords).values(recordsPayload);
 
     // ---- ADOPTION APPLICATIONS ----
-    const buyers = [userByUsername.get("buyer1")!, userByUsername.get("buyer2")!];
+    const adopters = [userByUsername.get("adopter1")!, userByUsername.get("adopter2")!];
     const appsPayload = inserted.slice(0, Math.min(12, inserted.length)).map((p) => ({
-      userId: pick(buyers).id,
+      userId: pick(adopters).id,
       petId: p.id,
       notes: "I’d love to adopt. I have a safe home environment and prior experience with pets.",
     }));
@@ -215,7 +215,7 @@ async function main() {
 
     // ---- APPOINTMENTS (two-user meetups) ----
     const apptsPayload = inserted.slice(0, Math.min(10, inserted.length)).map((p) => ({
-      userId: pick(buyers).id,
+      userId: pick(adopters).id,
       participantUserId: (p as any).ownerId ?? null,
       petId: p.id,
       type: "meet_and_greet",

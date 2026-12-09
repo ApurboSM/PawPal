@@ -65,7 +65,6 @@ export const petStatusEnum = pgEnum("pet_status", [
   "fostered",
 ]);
 
-export const petListingTypeEnum = pgEnum("pet_listing_type", ["adopt", "sell"]);
 
 // Pets related schema
 export const pets = pgTable("pets", {
@@ -78,7 +77,6 @@ export const pets = pgTable("pets", {
   age: integer("age").notNull(), // age in months
   gender: text("gender").notNull(), // male, female
   size: text("size").notNull(), // small, medium, large
-  listingType: text("listing_type").notNull().default("adopt"), // adopt, sell
   description: text("description").notNull(),
   imageUrl: text("image_url").notNull(),
   status: text("status").notNull().default("available"), // available, adopted, pending, fostered
@@ -93,9 +91,6 @@ export const pets = pgTable("pets", {
 
 export const insertPetSchema = createInsertSchema(pets, {
   goodWith: goodWithSchema,
-  // Pets are only listed for adoption now. "sell" stays a valid stored value so
-  // old rows still read, but no create or update can set it any more.
-  listingType: z.literal("adopt").optional(),
 }).pick({
   ownerId: true,
   name: true,
@@ -104,7 +99,6 @@ export const insertPetSchema = createInsertSchema(pets, {
   age: true,
   gender: true,
   size: true,
-  listingType: true,
   description: true,
   imageUrl: true,
   status: true,
@@ -226,13 +220,10 @@ export type Appointment = typeof appointments.$inferSelect;
 // then reports the transaction here, so every row is a *claim* that an admin
 // verifies against the receiving account statement.
 export const paymentMethodValues = ["bkash", "rocket", "nagad", "upay", "bank"] as const;
-export const paymentPurposeValues = [
-  "pet_purchase",
-  "adoption_fee",
-  "appointment_fee",
-  "donation",
-  "other",
-] as const;
+// Biral Bari does not sell pets and does not charge for appointments. An
+// adoption fee is a contribution towards the vaccination and neutering the
+// rescue has already paid for, which is why it stays.
+export const paymentPurposeValues = ["adoption_fee", "donation", "other"] as const;
 export const paymentStatusValues = ["pending", "verified", "rejected"] as const;
 
 /** Currencies the API accepts. `currency` used to be unconstrained free text. */
@@ -260,7 +251,7 @@ export const payments = pgTable(
       .notNull()
       .references(() => users.id, { onDelete: "restrict" }),
     method: text("method").notNull(), // bkash, rocket, nagad, upay, bank
-    purpose: text("purpose").notNull(), // pet_purchase, adoption_fee, ...
+    purpose: text("purpose").notNull(), // adoption_fee, donation, other
     petId: integer("pet_id").references(() => pets.id, { onDelete: "set null" }),
     appointmentId: integer("appointment_id").references(() => appointments.id, {
       onDelete: "set null",

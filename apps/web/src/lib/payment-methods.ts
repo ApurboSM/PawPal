@@ -154,9 +154,7 @@ export const findPaymentMethod = (id?: string | null): PaymentMethodConfig | und
   PAYMENT_METHODS.find((method) => method.id === id);
 
 export const PAYMENT_PURPOSE_LABELS: Record<PaymentPurpose, string> = {
-  pet_purchase: "Pet purchase",
   adoption_fee: "Adoption fee",
-  appointment_fee: "Appointment fee",
   donation: "Donation",
   other: "Other",
 };

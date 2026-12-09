@@ -354,7 +354,7 @@ export function registerRoutes(app: Express): Server {
       const id = parseInt(req.params.id);
       // Whitelist the editable fields. Passing req.body straight through let an
       // owner rewrite any column — ownerId included, i.e. hand the pet to
-      // someone else — and relist it for sale.
+      // someone else.
       const parsed = insertPetSchema.omit({ ownerId: true }).partial().safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({ message: "Invalid pet details", errors: parsed.error.issues });

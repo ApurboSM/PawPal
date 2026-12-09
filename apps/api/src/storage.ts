@@ -288,13 +288,11 @@ export class MemStorage implements IStorage {
   async createPet(petData: InsertPet): Promise<Pet> {
     const id = this.petIdCounter++;
     const createdAt = new Date();
-    const { listingType, ...rest } = petData as any;
     const pet: Pet = {
       id,
       createdAt,
       ownerId: petData.ownerId ?? null,
-      ...rest,
-      listingType: listingType ?? "adopt",
+      ...(petData as any),
       status: petData.status ?? "available",
       goodWith: petData.goodWith ?? {},
     };

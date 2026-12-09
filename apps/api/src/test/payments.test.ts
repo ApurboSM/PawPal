@@ -48,6 +48,22 @@ describe("amount integrity", () => {
     expect(res.status).toBe(400);
   });
 
+  it("rejects the retired purposes", async () => {
+    const user = await registerUser("payer");
+
+    // Biral Bari does not sell pets and does not charge for appointments.
+    for (const purpose of ["pet_purchase", "appointment_fee"]) {
+      const res = await user.agent.post("/api/payments").send(submission({ purpose }));
+      expect(res.status, `purpose ${purpose} should be rejected`).toBe(400);
+    }
+  });
+
+  it("still accepts an adoption fee, which is a real contribution", async () => {
+    const user = await registerUser("payer");
+    const res = await user.agent.post("/api/payments").send(submission({ purpose: "adoption_fee" }));
+    expect(res.status).toBe(201);
+  });
+
   it("rejects a currency outside the allowed set", async () => {
     const user = await registerUser("payer");
     const res = await user.agent.post("/api/payments").send(submission({ currency: "XYZ" }));
