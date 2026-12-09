@@ -28,7 +28,7 @@ import {
   PAYMENT_PURPOSE_LABELS,
   PAYMENT_STATUS_META,
   findPaymentMethod,
-  formatAmount,
+  formatAmountMinor,
 } from "@/lib/payment-methods";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -179,7 +179,7 @@ export function AdminPaymentsPanel() {
                         )}
                       </TableCell>
                       <TableCell className="font-semibold">
-                        {formatAmount(payment.amount, payment.currency)}
+                        {formatAmountMinor(payment.amountMinor, payment.currency)}
                       </TableCell>
                       <TableCell className="font-mono text-xs">{payment.transactionId}</TableCell>
                       <TableCell>
@@ -208,7 +208,7 @@ export function AdminPaymentsPanel() {
                         <div className="flex flex-wrap gap-2">
                           {payment.proofUrl && (
                             <Button variant="outline" size="sm" asChild>
-                              <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer">
+                              <a href={`/api/payments/${payment.id}/proof`} target="_blank" rel="noopener noreferrer">
                                 Slip
                               </a>
                             </Button>
@@ -253,7 +253,7 @@ export function AdminPaymentsPanel() {
             <DialogDescription>
               {reviewing && (
                 <>
-                  {formatAmount(reviewing.amount, reviewing.currency)} ·{" "}
+                  {formatAmountMinor(reviewing.amountMinor, reviewing.currency)} ·{" "}
                   <span className="font-mono">{reviewing.transactionId}</span> from{" "}
                   {reviewing.senderName}
                 </>

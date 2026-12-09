@@ -25,12 +25,18 @@ export interface PaymentMethodConfig {
   transactionLabel: string;
   transactionPlaceholder: string;
   steps: string[];
+  /** False hides it from new payments; past payments made with it still display. */
+  available?: boolean;
 }
 
 /**
- * ⚠️ REPLACE THESE WITH YOUR REAL RECEIVING ACCOUNTS BEFORE GOING LIVE.
- * These are placeholders — customers are told to send money to whatever is
- * printed here, so a stale number means money lands in the wrong place.
+ * AniRBan Trust's receiving accounts, as printed on the "Help Us Help Cats"
+ * poster in Robbie Bobbie Cat Café. People are told to send money to whatever
+ * is shown here, so a stale number means money lands in the wrong place —
+ * re-check these with the trust whenever they change.
+ *
+ * Rocket and Upay are kept only so older payments still render; the trust does
+ * not list them, so they are not offered.
  */
 export const PAYMENT_METHODS: PaymentMethodConfig[] = [
   {
@@ -40,8 +46,8 @@ export const PAYMENT_METHODS: PaymentMethodConfig[] = [
     logo: bkashLogo,
     accent: "#E2136E",
     surface: "linear-gradient(140deg, #fff1f6 0%, #ffe3ee 100%)",
-    account: "01XXXXXXXXX",
-    accountLabel: "bKash Merchant / Personal number",
+    account: "01753049010",
+    accountLabel: "bKash personal number",
     accountType: "Personal",
     senderLabel: "Your bKash number",
     senderPlaceholder: "01XXXXXXXXX",
@@ -68,6 +74,7 @@ export const PAYMENT_METHODS: PaymentMethodConfig[] = [
     senderPlaceholder: "01XXXXXXXXX-X",
     transactionLabel: "Rocket TxnID",
     transactionPlaceholder: "e.g. 4A1B2C3D5E",
+    available: false,
     steps: [
       "Dial *322# or open the Rocket app and choose Send Money.",
       "Enter the account above and the amount you agreed.",
@@ -82,7 +89,7 @@ export const PAYMENT_METHODS: PaymentMethodConfig[] = [
     logo: nagadLogo,
     accent: "#F02C2F",
     surface: "linear-gradient(140deg, #fff2f1 0%, #ffe0de 100%)",
-    account: "01XXXXXXXXX",
+    account: "01729202309",
     accountLabel: "Nagad number",
     accountType: "Personal",
     senderLabel: "Your Nagad number",
@@ -110,6 +117,7 @@ export const PAYMENT_METHODS: PaymentMethodConfig[] = [
     senderPlaceholder: "01XXXXXXXXX",
     transactionLabel: "Upay TrxID",
     transactionPlaceholder: "e.g. 2B8C4D6E1F",
+    available: false,
     steps: [
       "Open the Upay app and choose Send Money.",
       "Enter the number above and the amount you agreed.",
@@ -123,9 +131,9 @@ export const PAYMENT_METHODS: PaymentMethodConfig[] = [
     tagline: "BEFTN, RTGS or a direct branch deposit",
     accent: "#4A6FA5",
     surface: "linear-gradient(140deg, #f1f5fb 0%, #e2eaf6 100%)",
-    account: "0000 0000 0000 0000",
-    accountLabel: "PawPal account number",
-    accountType: "Current account · Your Bank Ltd, Dhaka branch",
+    account: "1058658089001",
+    accountLabel: "BRAC Bank account number",
+    accountType: "Animal Rehabilitation Bangladesh (AniRBan) Trust",
     senderLabel: "Your account number",
     senderPlaceholder: "Account you transferred from",
     transactionLabel: "Reference / slip number",
@@ -138,6 +146,9 @@ export const PAYMENT_METHODS: PaymentMethodConfig[] = [
     ],
   },
 ];
+
+/** What a person can pay with today. */
+export const AVAILABLE_PAYMENT_METHODS = PAYMENT_METHODS.filter((method) => method.available !== false);
 
 export const findPaymentMethod = (id?: string | null): PaymentMethodConfig | undefined =>
   PAYMENT_METHODS.find((method) => method.id === id);
@@ -170,6 +181,16 @@ export const PAYMENT_STATUS_META: Record<
     className: "bg-red-100 text-red-700 border-red-200",
   },
 };
+
+/**
+ * Formats a stored payment amount.
+ *
+ * Amounts are persisted as an integer count of poisha, so they have to be
+ * divided back out for display. Kept separate from formatAmount, which still
+ * takes the decimal string the submission form works with.
+ */
+export const formatAmountMinor = (amountMinor: number, currency = "BDT") =>
+  formatAmount((amountMinor / 100).toFixed(2), currency);
 
 export const formatAmount = (amount: string, currency = "BDT") =>
   `${currency === "BDT" ? "৳" : `${currency} `}${Number(amount).toLocaleString("en-US", {

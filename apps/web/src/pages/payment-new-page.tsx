@@ -38,13 +38,14 @@ import {
 } from "@/lib/payment-methods";
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
-import { apiRequest, queryClient } from "@/lib/queryClient";
+import { ApiError, apiRequest, queryClient, toApiError } from "@/lib/queryClient";
 
+// "pet_purchase" stays valid on the server for old records, but pets are no
+// longer sold here, so it is not offered for new payments.
 const paymentPurposes = [
-  "pet_purchase",
+  "donation",
   "adoption_fee",
   "appointment_fee",
-  "donation",
   "other",
 ] as const;
 
@@ -92,9 +93,11 @@ export default function PaymentNewPage() {
   const presetPurpose = params.get("purpose");
   const presetMethod = params.get("method");
 
-  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodConfig | null>(
-    findPaymentMethod(presetMethod) ?? null,
-  );
+  const [selectedMethod, setSelectedMethod] = useState<PaymentMethodConfig | null>(() => {
+    // An old link may still name a retired method; start unselected instead.
+    const preset = findPaymentMethod(presetMethod);
+    return preset && preset.available !== false ? preset : null;
+  });
   const [proofFile, setProofFile] = useState<File | null>(null);
   const formRef = useRef<HTMLDivElement | null>(null);
 
@@ -112,7 +115,7 @@ export default function PaymentNewPage() {
       purpose: (paymentPurposes as readonly string[]).includes(presetPurpose ?? "")
         ? (presetPurpose as PaymentFormValues["purpose"])
         : petId
-          ? "pet_purchase"
+          ? "adoption_fee"
           : "other",
       amount: params.get("amount") ?? "",
       senderName: user?.name ?? "",
@@ -145,7 +148,7 @@ export default function PaymentNewPage() {
           body,
           credentials: "include",
         });
-        if (!uploadRes.ok) throw new Error((await uploadRes.text()) || "Failed to upload the receipt");
+        if (!uploadRes.ok) throw await toApiError(uploadRes, "Failed to upload the receipt");
         proofUrl = ((await uploadRes.json()) as { url: string }).url;
       }
 
@@ -156,7 +159,6 @@ export default function PaymentNewPage() {
         appointmentId,
         amount: values.amount,
         currency: "BDT",
-        receiverAccount: selectedMethod.account,
         senderName: values.senderName,
         senderAccount: values.senderAccount,
         transactionId: values.transactionId,
@@ -177,8 +179,8 @@ export default function PaymentNewPage() {
       navigate(`/payments/${payment.id}`);
     },
     onError: (error: Error) => {
-      // The server replies "409: {json}" for a re-used transaction ID.
-      const isDuplicate = error.message.includes("409");
+      // The server replies 409 for a re-used transaction ID.
+      const isDuplicate = error instanceof ApiError && error.status === 409;
       toast({
         title: isDuplicate ? "Already submitted" : "Could not submit payment",
         description: isDuplicate
@@ -203,10 +205,10 @@ export default function PaymentNewPage() {
   return (
     <>
       <Helmet>
-        <title>Submit a Payment - PawPal</title>
+        <title>Submit a Payment - Biral Bari</title>
         <meta
           name="description"
-          content="Paid through bKash, Rocket, Nagad, Upay or bank transfer? Submit your transaction details so PawPal can confirm your payment."
+          content="Paid through bKash, Nagad or bank transfer? Submit your transaction details so Biral Bari can confirm your payment."
         />
       </Helmet>
 
@@ -221,8 +223,8 @@ export default function PaymentNewPage() {
           <div className="mb-8 max-w-2xl">
             <h1 className="text-3xl font-bold">Submit a payment</h1>
             <p className="mt-2 text-neutral-600">
-              PawPal does not charge your wallet or card. Send the money yourself from bKash,
-              Rocket, Nagad, Upay or your bank, then report the transaction here so we can match
+              Biral Bari does not charge your wallet or card. Send the money yourself from bKash,
+              Nagad or your bank, then report the transaction here so we can match
               it and confirm.
             </p>
           </div>

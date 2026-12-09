@@ -29,15 +29,21 @@ import {
   payments,
   type Payment,
   type InsertPayment,
+  paymentEvents,
+  type PaymentEvent,
+  type InsertPaymentEvent,
 } from "@pawpal/shared/schema";
-import { eq, count, and, or, desc, sql } from "drizzle-orm";
+import { eq, count, and, or, desc, sql, isNull } from "drizzle-orm";
 import createMemoryStore from "memorystore";
 import session from "express-session";
 import connectPg from "connect-pg-simple";
 import { db as rawDb, pool as rawPool, hasDatabaseUrl } from "./db";
 import { hashPassword } from "./password";
 
-const DEFAULT_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
+// Local-development convenience only. MemStorage is unreachable in production:
+// the export at the bottom of this file refuses to fall back to it when
+// NODE_ENV=production. Real admins are created with `npm run create-admin`.
+const DEV_ADMIN_PASSWORD = process.env.ADMIN_PASSWORD || "admin";
 
 // DatabaseStorage is only instantiated when DATABASE_URL is present, so we can safely
 // treat these as non-null within this module's DB-only code paths.
@@ -122,6 +128,8 @@ export interface IStorage {
   createPayment(payment: InsertPayment): Promise<Payment>;
   updatePayment(id: number, payment: Partial<Payment>): Promise<Payment | undefined>;
   deletePayment(id: number): Promise<boolean>;
+  recordPaymentEvent(event: InsertPaymentEvent): Promise<PaymentEvent>;
+  getPaymentEvents(paymentId: number): Promise<PaymentEvent[]>;
 
   // Session store
   sessionStore: session.Store;
@@ -138,6 +146,8 @@ export class MemStorage implements IStorage {
   private petMedicalRecords: Map<number, PetMedicalRecord>;
   private contactMessages: Map<number, ContactMessage>;
   private payments: Map<number, Payment>;
+  private paymentEvents: Map<number, PaymentEvent>;
+  private paymentEventIdCounter: number;
 
   public sessionStore: session.Store;
   
@@ -174,14 +184,16 @@ export class MemStorage implements IStorage {
     this.petMedicalRecordIdCounter = 1;
     this.contactMessageIdCounter = 1;
     this.paymentIdCounter = 1;
+    this.paymentEvents = new Map();
+    this.paymentEventIdCounter = 1;
 
     this.sessionStore = new MemoryStore({
       checkPeriod: 86400000, // prune expired sessions every 24h
     });
     
-    // Initialize with admin user. createUser stores the password verbatim, so it has
+    // Dev-only admin. createUser stores the password verbatim, so it has
     // to arrive already hashed or login can never verify it.
-    void hashPassword(DEFAULT_ADMIN_PASSWORD).then((password) =>
+    void hashPassword(DEV_ADMIN_PASSWORD).then((password) =>
       this.createUser({
         username: "admin",
         password,
@@ -573,12 +585,14 @@ export class MemStorage implements IStorage {
 
   async getPaymentsForUser(userId: number): Promise<Payment[]> {
     return Array.from(this.payments.values())
-      .filter((payment) => payment.userId === userId)
+      .filter((payment) => payment.userId === userId && !payment.deletedAt)
       .sort((a, b) => b.id - a.id);
   }
 
   async getAllPayments(): Promise<Payment[]> {
-    return Array.from(this.payments.values()).sort((a, b) => b.id - a.id);
+    return Array.from(this.payments.values())
+      .filter((payment) => !payment.deletedAt)
+      .sort((a, b) => b.id - a.id);
   }
 
   async findPaymentByTransaction(method: string, transactionId: string): Promise<Payment | undefined> {
@@ -609,7 +623,9 @@ export class MemStorage implements IStorage {
       userId: paymentData.userId,
       method: paymentData.method,
       purpose: paymentData.purpose,
-      amount: paymentData.amount,
+      amountMinor: paymentData.amountMinor,
+      amountSource: paymentData.amountSource ?? "reported",
+      deletedAt: null,
       senderName: paymentData.senderName,
       senderAccount: paymentData.senderAccount,
       transactionId: paymentData.transactionId,
@@ -629,7 +645,36 @@ export class MemStorage implements IStorage {
   }
 
   async deletePayment(id: number): Promise<boolean> {
-    return this.payments.delete(id);
+    // Soft delete, matching DatabaseStorage: the row stays so its transaction id
+    // is not freed for resubmission and the audit trail keeps its subject.
+    const payment = await this.getPayment(id);
+    if (!payment || payment.deletedAt) return false;
+    this.payments.set(id, { ...payment, deletedAt: new Date() });
+    return true;
+  }
+
+  async recordPaymentEvent(event: InsertPaymentEvent): Promise<PaymentEvent> {
+    const record: PaymentEvent = {
+      id: this.paymentEventIdCounter++,
+      createdAt: new Date(),
+      paymentId: event.paymentId,
+      eventType: event.eventType,
+      fromStatus: event.fromStatus ?? null,
+      toStatus: event.toStatus ?? null,
+      actorUserId: event.actorUserId ?? null,
+      actorIp: event.actorIp ?? null,
+      note: event.note ?? null,
+      payload: event.payload ?? null,
+      signatureVerified: event.signatureVerified ?? null,
+    };
+    this.paymentEvents.set(record.id, record);
+    return record;
+  }
+
+  async getPaymentEvents(paymentId: number): Promise<PaymentEvent[]> {
+    return Array.from(this.paymentEvents.values())
+      .filter((event) => event.paymentId === paymentId)
+      .sort((a, b) => a.id - b.id);
   }
 
   // Seed data functions
@@ -777,8 +822,15 @@ export class DatabaseStorage implements IStorage {
       createTableIfMissing: true 
     });
     
-    // Seed initial data if needed - we'll do this via migrations
-    this.seedInitialData();
+    // Nothing is seeded automatically. Creating an admin account against a real
+    // database on first boot meant a fresh production deploy shipped with known
+    // credentials; demo pets likewise do not belong in a live database.
+    // Use `npm run create-admin`, and `SEED_DEMO_DATA=true npm run seed` for fixtures.
+    if (process.env.SEED_DEMO_DATA === "true") {
+      void this.seedInitialData().catch((error) => {
+        console.error("Demo seeding failed:", error);
+      });
+    }
   }
   
   // Users
@@ -1062,12 +1114,16 @@ export class DatabaseStorage implements IStorage {
     return db
       .select()
       .from(payments)
-      .where(eq(payments.userId, userId))
+      .where(and(eq(payments.userId, userId), isNull(payments.deletedAt)))
       .orderBy(desc(payments.id));
   }
 
   async getAllPayments(): Promise<Payment[]> {
-    return db.select().from(payments).orderBy(desc(payments.id));
+    return db
+      .select()
+      .from(payments)
+      .where(isNull(payments.deletedAt))
+      .orderBy(desc(payments.id));
   }
 
   async findPaymentByTransaction(method: string, transactionId: string): Promise<Payment | undefined> {
@@ -1084,7 +1140,16 @@ export class DatabaseStorage implements IStorage {
   }
 
   async createPayment(paymentData: InsertPayment): Promise<Payment> {
-    const [payment] = await db.insert(payments).values(paymentData).returning();
+    // The duplicate check in the route is a read-then-write, so two concurrent
+    // submissions of the same transaction id both pass it. The unique index is
+    // the real guard; onConflictDoNothing turns a race into an empty result the
+    // caller reports as a 409, instead of a raw constraint violation surfacing
+    // as "Failed to submit payment".
+    const [payment] = await db
+      .insert(payments)
+      .values(paymentData)
+      .onConflictDoNothing()
+      .returning();
     return payment;
   }
 
@@ -1098,29 +1163,37 @@ export class DatabaseStorage implements IStorage {
   }
 
   async deletePayment(id: number): Promise<boolean> {
-    const result = await db.delete(payments).where(eq(payments.id, id));
-    return (result.rowCount ?? 0) > 0;
+    // Soft delete. A hard delete let an admin erase a verified payment with no
+    // trace, and silently freed its (method, transaction_id) slot so the same
+    // receipt could be submitted again.
+    const [payment] = await db
+      .update(payments)
+      .set({ deletedAt: new Date() })
+      .where(and(eq(payments.id, id), isNull(payments.deletedAt)))
+      .returning();
+    return Boolean(payment);
+  }
+
+  async recordPaymentEvent(event: InsertPaymentEvent): Promise<PaymentEvent> {
+    const [record] = await db.insert(paymentEvents).values(event).returning();
+    return record;
+  }
+
+  async getPaymentEvents(paymentId: number): Promise<PaymentEvent[]> {
+    return db
+      .select()
+      .from(paymentEvents)
+      .where(eq(paymentEvents.paymentId, paymentId))
+      .orderBy(paymentEvents.id);
   }
 
   // Seed initial data
   private async seedInitialData() {
     try {
       // Check if we have any existing users
-      const existingUsers = await db.select({ count: count() }).from(users);
       const existingPets = await db.select({ count: count() }).from(pets);
       const existingResources = await db.select({ count: count() }).from(resources);
       const existingTestimonials = await db.select({ count: count() }).from(testimonials);
-      
-      // Create admin user if doesn't exist
-      if (existingUsers[0].count === 0) {
-        await this.createUser({
-          username: "admin",
-          password: await hashPassword(DEFAULT_ADMIN_PASSWORD),
-          email: "admin@pawpal.com",
-          name: "Admin User",
-          role: "admin"
-        });
-      }
       
       // Seed pets if needed
       if (existingPets[0].count === 0) {
@@ -1314,4 +1387,16 @@ export class DatabaseStorage implements IStorage {
 }
 
 // Use DB storage when configured; otherwise fall back to in-memory storage for local dev.
+//
+// The fallback is a developer convenience and a production hazard: without this
+// guard, a missing or misspelt DATABASE_URL let the site boot on MemStorage, accept
+// registrations, adoptions and payments, and lose every one of them on the next
+// restart — while looking healthy, because MemStorage seeds itself with content.
+if (!hasDatabaseUrl && process.env.NODE_ENV === "production") {
+  throw new Error(
+    "DATABASE_URL must be set in production. Refusing to start on in-memory storage, " +
+      "which would silently discard every write.",
+  );
+}
+
 export const storage: IStorage = hasDatabaseUrl ? new DatabaseStorage() : new MemStorage();

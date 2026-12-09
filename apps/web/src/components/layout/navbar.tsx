@@ -33,6 +33,7 @@ const NAV_ITEMS: NavItem[] = [
   { name: "Resources", path: "/resources" },
   { name: "Emergency", path: "/emergency" },
   { name: "Appointments", path: "/appointments" },
+  { name: "Whisker Wall", path: "/whisker-wall" },
   { name: "Contact", path: "/contact" },
 ];
 
@@ -101,7 +102,7 @@ export function Navbar() {
       {/* Fixed, not sticky: a sticky header occupies layout space, which pushed the
           hero down and exposed a strip of page background above it. The shell
           reserves --nav-h for normal pages; full-bleed sections opt out. */}
-      <header ref={headerRef} className="fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
+      <header ref={headerRef} className="site-header fixed inset-x-0 top-0 z-50 px-3 pt-3 sm:px-4 sm:pt-4">
         <motion.nav
           initial={prefersReducedMotion ? false : { y: -24, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
@@ -111,7 +112,7 @@ export function Navbar() {
             "glass-panel container mx-auto rounded-[28px]",
             // Padding stays constant so the bar's height never changes: --nav-h is
             // a layout offset, and animating it would shift the page on scroll.
-            "px-3 py-2.5 transition-shadow duration-300 ease-out sm:px-6 sm:py-3",
+            "site-nav px-3 py-2.5 transition-shadow duration-300 ease-out sm:px-6 sm:py-3",
             isScrolled && "shadow-[0_16px_40px_-24px_hsl(340_80%_45%/0.5)]",
           )}
         >
@@ -119,16 +120,18 @@ export function Navbar() {
             {/* Logo */}
             <Link
               href="/"
-              className="group flex min-h-[44px] min-w-0 items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
+              className="group flex min-h-[44px] min-w-0 shrink-0 items-center gap-2 rounded-full focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
             >
               <span className="flex flex-shrink-0 items-center justify-center rounded-full bg-primary/10 p-2 transition-colors duration-200 group-hover:bg-primary/20">
                 <PawPrint className="h-5 w-5 text-primary sm:h-6 sm:w-6" aria-hidden="true" />
               </span>
-              <span className="flex min-w-0 flex-col leading-tight">
-                <span className="truncate bg-gradient-to-r from-primary to-secondary bg-clip-text text-lg font-bold text-transparent sm:text-2xl">
-                  PawPal
+              {/* 1024–1279px: the full desktop menu needs the room, so the logo is
+                  just the paw; truncating the wordmark to "P…" read as a bug. */}
+              <span className="flex min-w-0 flex-col leading-tight lg:hidden xl:flex">
+                <span className="truncate bg-gradient-to-r from-primary to-[hsl(332_72%_40%)] bg-clip-text text-lg font-bold text-transparent sm:text-2xl">
+                  Biral Bari
                 </span>
-                <span className="hidden truncate text-xs text-muted-foreground sm:block">
+                <span className="nav-tagline hidden truncate text-xs text-muted-foreground sm:block">
                   Where Every Tail Finds a Tale
                 </span>
               </span>
@@ -172,7 +175,7 @@ export function Navbar() {
                         deferNavigation(() => navigateTo(href));
                       }}
                       className={cn(
-                        "relative z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full px-3 py-2 text-sm font-medium",
+                        "relative z-10 flex items-center gap-1.5 whitespace-nowrap rounded-full px-2.5 py-2 text-sm font-medium xl:px-3",
                         "transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2",
                         isEmergency
                           ? "text-red-600 hover:text-red-700"
@@ -195,19 +198,17 @@ export function Navbar() {
                 <Loader2 className="h-5 w-5 animate-spin text-primary" aria-label="Loading account" />
               ) : user ? (
                 <>
+                  {/* 1024–1279px: icon only, or a long name pushes the menu over the logo. */}
                   <Link
                     href="/profile"
+                    aria-label={`Profile: ${user.name}`}
+                    title={user.name}
                     className="flex items-center gap-2 rounded-full bg-white/50 px-3 py-2 text-sm font-medium text-foreground transition-colors duration-200 hover:bg-white/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-primary focus-visible:ring-offset-2"
                   >
                     <Heart className="h-4 w-4 flex-shrink-0 text-primary" aria-hidden="true" />
-                    <span className="max-w-[8rem] truncate xl:max-w-[10rem]">{user.name}</span>
+                    <span className="hidden max-w-[10rem] truncate xl:inline">{user.name}</span>
                   </Link>
-                  <Link href="/pets/register">
-                    <Button className="rounded-full transition-colors duration-200">
-                      <Cat className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                      List a Pet
-                    </Button>
-                  </Link>
+                  <DonateLink />
                   <Button
                     variant="outline"
                     className="rounded-full border-primary bg-transparent text-primary transition-colors duration-200 hover:bg-primary/10 hover:text-primary"
@@ -231,17 +232,14 @@ export function Navbar() {
                       Login
                     </Button>
                   </Link>
-                  <Link href="/auth?tab=register">
-                    <Button className="rounded-full transition-colors duration-200">
-                      <Heart className="mr-1.5 h-4 w-4" aria-hidden="true" />
-                      Sign Up
-                    </Button>
-                  </Link>
+                  <DonateLink />
                 </>
               )}
             </div>
 
-            {/* Account / secondary menu trigger (small screens) */}
+            {/* Small screens: Donate stays one tap away, next to the menu. */}
+            <div className="flex items-center gap-1 lg:hidden">
+              <DonateLink compact />
             <button
               type="button"
               onClick={() => setIsMenuOpen(true)}
@@ -252,6 +250,7 @@ export function Navbar() {
             >
               <Menu className="h-6 w-6" aria-hidden="true" />
             </button>
+            </div>
           </div>
         </motion.nav>
       </header>
@@ -286,6 +285,7 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
 
   const links = [
     ...(user ? [{ name: "My Profile", path: "/profile", icon: UserRound }] : []),
+    { name: "The Whisker Wall", path: "/whisker-wall", icon: Cat },
     { name: "Contact Us", path: "/contact", icon: Mail },
     ...(user?.role === "admin" ? [{ name: "Admin Dashboard", path: "/admin", icon: ShieldCheck }] : []),
   ];
@@ -321,8 +321,8 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
           <span className="flex items-center justify-center rounded-full bg-primary/10 p-2">
             <PawPrint className="h-5 w-5 text-primary" aria-hidden="true" />
           </span>
-          <span className="bg-gradient-to-r from-primary to-secondary bg-clip-text text-xl font-bold text-transparent">
-            PawPal
+          <span className="bg-gradient-to-r from-primary to-[hsl(332_72%_40%)] bg-clip-text text-xl font-bold text-transparent">
+            Biral Bari
           </span>
         </div>
 
@@ -378,15 +378,19 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
             </div>
           ) : user ? (
             <div className="flex flex-col gap-2.5">
+              <DonateLink block onClick={close} />
               <Link href="/pets/register" onClick={close}>
-                <Button className="h-11 w-full rounded-full">
+                <Button
+                  variant="outline"
+                  className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
+                >
                   <Cat className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   List a Pet
                 </Button>
               </Link>
               <Button
                 variant="outline"
-                className="h-11 w-full rounded-full border-primary bg-transparent text-primary hover:bg-primary/10 hover:text-primary"
+                className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
                 onClick={onLogout}
                 disabled={logoutMutation.isPending}
               >
@@ -405,17 +409,20 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
             </div>
           ) : (
             <div className="flex flex-col gap-2.5">
+              <DonateLink block onClick={close} />
               <Link href="/auth?tab=login" onClick={close}>
                 <Button
                   variant="outline"
-                  className="h-11 w-full rounded-full border-primary bg-transparent text-primary hover:bg-primary/10 hover:text-primary"
+                  className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
                 >
                   Login
                 </Button>
               </Link>
               <Link href="/auth?tab=register" onClick={close}>
-                <Button className="h-11 w-full rounded-full">
-                  <Heart className="mr-1.5 h-4 w-4" aria-hidden="true" />
+                <Button
+                  variant="outline"
+                  className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
+                >
                   Sign Up
                 </Button>
               </Link>
@@ -424,5 +431,35 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
         </div>
       </SheetContent>
     </Sheet>
+  );
+}
+
+/**
+ * The site's main call to action. One definition for the desktop bar, the
+ * compact pill beside the mobile menu, and the full-width drawer button.
+ */
+function DonateLink({
+  compact = false,
+  block = false,
+  onClick,
+}: {
+  compact?: boolean;
+  block?: boolean;
+  onClick?: () => void;
+}) {
+  return (
+    <Link href="/donate" onClick={onClick} onPointerEnter={() => prefetchRoute("/donate")}>
+      <Button
+        className={cn(
+          "rounded-full bg-gradient-to-r from-primary to-[hsl(350_85%_68%)] font-semibold text-white",
+          "shadow-[0_8px_24px_-10px_hsl(340_80%_55%/0.9)] transition-all duration-200 hover:brightness-105 hover:shadow-[0_10px_28px_-8px_hsl(340_80%_55%/0.9)]",
+          compact && "h-10 px-3.5 text-sm",
+          block && "h-11 w-full",
+        )}
+      >
+        <Heart className={cn("h-4 w-4 fill-current", !compact && "mr-1.5", compact && "mr-1")} aria-hidden="true" />
+        Donate
+      </Button>
+    </Link>
   );
 }

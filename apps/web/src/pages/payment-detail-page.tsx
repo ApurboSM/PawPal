@@ -23,7 +23,7 @@ import {
   PAYMENT_PURPOSE_LABELS,
   PAYMENT_STATUS_META,
   findPaymentMethod,
-  formatAmount,
+  formatAmountMinor,
 } from "@/lib/payment-methods";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
@@ -107,7 +107,7 @@ export default function PaymentDetailPage() {
   return (
     <>
       <Helmet>
-        <title>{`Payment #${payment.id} - PawPal`}</title>
+        <title>{`Payment #${payment.id} - Biral Bari`}</title>
       </Helmet>
 
       <main className="min-h-screen bg-neutral-100 py-10">
@@ -140,7 +140,7 @@ export default function PaymentDetailPage() {
                 <div>
                   <p className="text-sm text-neutral-600">Payment #{payment.id}</p>
                   <p className="text-3xl font-bold text-neutral-900">
-                    {formatAmount(payment.amount, payment.currency)}
+                    {formatAmountMinor(payment.amountMinor, payment.currency)}
                   </p>
                 </div>
               </div>
@@ -164,7 +164,7 @@ export default function PaymentDetailPage() {
           {payment.adminNote && (
             <Card className="border-l-4 border-l-[#4A6FA5]">
               <CardHeader className="pb-2">
-                <CardTitle className="text-base">Note from PawPal</CardTitle>
+                <CardTitle className="text-base">Note from Biral Bari</CardTitle>
               </CardHeader>
               <CardContent className="text-neutral-700">{payment.adminNote}</CardContent>
             </Card>
@@ -234,9 +234,9 @@ export default function PaymentDetailPage() {
               {payment.proofUrl && (
                 <div className="mt-4">
                   <p className="mb-2 text-sm text-neutral-500">Receipt you uploaded</p>
-                  <a href={payment.proofUrl} target="_blank" rel="noopener noreferrer">
+                  <a href={`/api/payments/${payment.id}/proof`} target="_blank" rel="noopener noreferrer">
                     <img
-                      src={payment.proofUrl}
+                      src={`/api/payments/${payment.id}/proof`}
                       alt="Payment receipt"
                       className="max-h-80 rounded-xl border object-contain transition-transform hover:scale-[1.01]"
                     />

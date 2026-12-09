@@ -53,7 +53,7 @@ export default function ResourcesPage() {
   return (
     <>
       <Helmet>
-        <title>Pet Care Resources - PawPal</title>
+        <title>Pet Care Resources - Biral Bari</title>
         <meta
           name="description"
           content="Access our comprehensive pet care resources. Learn about nutrition, training, health, and more to ensure your pet's well-being."

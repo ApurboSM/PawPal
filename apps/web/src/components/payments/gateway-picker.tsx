@@ -1,6 +1,6 @@
 import { motion } from "framer-motion";
 import { Check, Landmark } from "lucide-react";
-import { PAYMENT_METHODS, type PaymentMethodConfig } from "@/lib/payment-methods";
+import { AVAILABLE_PAYMENT_METHODS, type PaymentMethodConfig } from "@/lib/payment-methods";
 import type { PaymentMethod } from "@pawpal/shared/schema";
 import { cn } from "@/lib/utils";
 
@@ -20,7 +20,7 @@ export function GatewayPicker({ value, onChange }: GatewayPickerProps) {
       aria-label="Payment method"
       className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-3"
     >
-      {PAYMENT_METHODS.map((method, index) => {
+      {AVAILABLE_PAYMENT_METHODS.map((method, index) => {
         const isSelected = value === method.id;
 
         return (

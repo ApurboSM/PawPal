@@ -1,21 +1,20 @@
-import type { Express, Request, Response } from "express";
+import type { Express, NextFunction, Request, Response } from "express";
 import { createServer, type Server } from "http";
 import { WebSocketServer, WebSocket } from "ws";
 import { storage } from "./storage";
-import { setupAuth } from "./auth";
-import { insertPetSchema, insertResourceSchema, insertAppointmentSchema, insertAdoptionApplicationSchema, insertTestimonialSchema, insertEmergencyContactSchema, insertPetMedicalRecordSchema, insertContactMessageSchema, submitPaymentSchema, paymentStatusValues } from "@pawpal/shared/schema";
+import { setupAuth, verifyChatTicket } from "./auth";
+import { publicWriteLimiter, uploadLimiter, paymentLimiter } from "./security";
+import { imageUpload, uploadImage, UploadError, destroyImage, publicIdFromUrl, signedProofUrl } from "./uploads";
+import { toMinorUnits, paymentStatusTransitions, insertPetSchema, insertResourceSchema, insertAppointmentSchema, insertAdoptionApplicationSchema, insertTestimonialSchema, insertEmergencyContactSchema, insertPetMedicalRecordSchema, insertContactMessageSchema, submitPaymentSchema, paymentStatusValues } from "@pawpal/shared/schema";
 import { z } from "zod";
-import multer from "multer";
-import type { FileFilterCallback } from "multer";
-import path from "path";
-import fs from "fs";
+import { receivingAccountFor } from "@pawpal/shared/payment-accounts";
 import { z as zod } from "zod";
 import { hasDatabaseUrl, pool } from "./db";
 import { Country } from "country-state-city";
 import { getPlacesInState, getTopLevelStates } from "./geo-hierarchy";
 
 // Middleware to check if user is authenticated
-const isAuthenticated = (req: Request, res: Response, next: Function) => {
+const isAuthenticated = (req: Request, res: Response, next: NextFunction) => {
   if (req.isAuthenticated()) {
     return next();
   }
@@ -23,11 +22,17 @@ const isAuthenticated = (req: Request, res: Response, next: Function) => {
 };
 
 // Middleware to check if user is an admin
-const isAdmin = (req: Request, res: Response, next: Function) => {
-  if (req.isAuthenticated() && req.user.role === "admin") {
-    return next();
+const isAdmin = (req: Request, res: Response, next: NextFunction) => {
+  // 401 and 403 mean different things, and this used to answer 403 to an
+  // anonymous caller while isAuthenticated answered 401 for the same state.
+  // The client distinguishes them: 401 is what tells it the session is gone.
+  if (!req.isAuthenticated()) {
+    return res.status(401).json({ message: "Unauthorized" });
   }
-  res.status(403).json({ message: "Forbidden" });
+  if (req.user.role !== "admin") {
+    return res.status(403).json({ message: "Forbidden" });
+  }
+  return next();
 };
 
 export function registerRoutes(app: Express): Server {
@@ -46,6 +51,13 @@ export function registerRoutes(app: Express): Server {
       } catch {
         dbOk = false;
       }
+    }
+
+    // Deliberately terse in production. The detailed form described the
+    // deployment - storage backend and database reachability - to anyone who
+    // asked, which is free reconnaissance.
+    if (process.env.NODE_ENV === "production") {
+      return res.status(dbOk ? 200 : 503).json({ ok: dbOk });
     }
 
     res.json({
@@ -67,11 +79,13 @@ export function registerRoutes(app: Express): Server {
     return res.status(200).json({
       ok: true,
       service: "pawpal-api",
-      env: process.env.NODE_ENV ?? "development",
-      endpoints: {
-        health: "/health",
-        apiHealth: "/api/health",
-      },
+      // NODE_ENV is omitted in production for the same reason as above.
+      ...(process.env.NODE_ENV === "production"
+        ? {}
+        : {
+            env: process.env.NODE_ENV ?? "development",
+            endpoints: { health: "/health", apiHealth: "/api/health" },
+          }),
     });
   });
 
@@ -95,7 +109,7 @@ export function registerRoutes(app: Express): Server {
       res.json(userWithoutPassword);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid profile data", errors: error.errors });
+        res.status(400).json({ message: "Invalid profile data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to update profile" });
       }
@@ -105,32 +119,31 @@ export function registerRoutes(app: Express): Server {
   // ---------- Pet Routes ----------
 
   // ---------- Uploads ----------
-  // Store files in apps/api/uploads and serve them via /uploads (see src/index.ts).
-  const uploadDir = path.resolve(process.cwd(), "uploads");
-  fs.mkdirSync(uploadDir, { recursive: true });
+  // Images go to Cloudinary (see src/uploads.ts). They used to be written to
+  // local disk with a client-chosen extension and served by express.static,
+  // which was both a stored-XSS sink on the site's own origin and data loss on
+  // every Render redeploy.
 
-  const upload = multer({
-    storage: multer.diskStorage({
-      destination: (_req: Request, _file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) =>
-        cb(null, uploadDir),
-      filename: (_req: Request, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
-        const safeExt = path.extname(file.originalname || "").slice(0, 10) || ".png";
-        const name = `pet_${Date.now()}_${Math.random().toString(16).slice(2)}${safeExt}`;
-        cb(null, name);
-      },
-    }),
-    limits: { fileSize: 5 * 1024 * 1024 }, // 5MB
-    fileFilter: (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-      if (file.mimetype?.startsWith("image/")) return cb(null, true);
-      cb(new Error("Only image uploads are allowed"));
+  app.post(
+    "/api/uploads/pet-image",
+    isAuthenticated,
+    uploadLimiter,
+    imageUpload.single("file"),
+    async (req, res) => {
+      const file = (req as any).file as Express.Multer.File | undefined;
+      if (!file) return res.status(400).json({ message: "No file uploaded" });
+      try {
+        const { url } = await uploadImage(file.buffer, "pet");
+        return res.json({ url });
+      } catch (error) {
+        if (error instanceof UploadError) {
+          return res.status(error.status).json({ message: error.message });
+        }
+        console.error("Pet image upload failed", error);
+        return res.status(502).json({ message: "Could not store the image. Please try again." });
+      }
     },
-  });
-
-  app.post("/api/uploads/pet-image", isAuthenticated, upload.single("file"), async (req, res) => {
-    const file = (req as any).file as Express.Multer.File | undefined;
-    if (!file) return res.status(400).json({ message: "No file uploaded" });
-    return res.json({ url: `/uploads/${file.filename}` });
-  });
+  );
   
   // Get all pets with optional filters
   app.get("/api/pets", async (req, res) => {
@@ -170,10 +183,8 @@ export function registerRoutes(app: Express): Server {
       res.json(pets);
     } catch (error) {
       console.error("Failed to fetch pets", error);
-      res.status(500).json({
-        message: "Failed to fetch pets",
-        error: error instanceof Error ? error.message : String(error),
-      });
+      // Detail stays in the log. Every other handler already follows this rule.
+      res.status(500).json({ message: "Failed to fetch pets" });
     }
   });
 
@@ -223,6 +234,13 @@ export function registerRoutes(app: Express): Server {
   app.post("/api/pets/:id/favorite", isAuthenticated, async (req, res) => {
     try {
       const petId = Number(req.params.id);
+      if (!Number.isInteger(petId) || petId <= 0) {
+        return res.status(400).json({ message: "Invalid pet id" });
+      }
+      if (!(await storage.getPet(petId))) {
+        return res.status(404).json({ message: "Pet not found" });
+      }
+
       const user = await storage.getUser(req.user!.id);
       if (!user) return res.status(404).json({ message: "User not found" });
 
@@ -268,7 +286,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(pet);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid pet data", errors: error.errors });
+        res.status(400).json({ message: "Invalid pet data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create pet" });
       }
@@ -323,7 +341,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(pet);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid pet listing data", errors: error.errors });
+        res.status(400).json({ message: "Invalid pet listing data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create pet listing" });
       }
@@ -334,8 +352,15 @@ export function registerRoutes(app: Express): Server {
   app.put("/api/pets/:id", isAuthenticated, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const petData = req.body;
-      
+      // Whitelist the editable fields. Passing req.body straight through let an
+      // owner rewrite any column — ownerId included, i.e. hand the pet to
+      // someone else — and relist it for sale.
+      const parsed = insertPetSchema.omit({ ownerId: true }).partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid pet details", errors: parsed.error.issues });
+      }
+      const petData = parsed.data;
+
       const existing = await storage.getPet(id);
       if (!existing) {
         return res.status(404).json({ message: "Pet not found" });
@@ -432,7 +457,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(resource);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid resource data", errors: error.errors });
+        res.status(400).json({ message: "Invalid resource data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create resource" });
       }
@@ -443,9 +468,12 @@ export function registerRoutes(app: Express): Server {
   app.put("/api/resources/:id", isAdmin, async (req, res) => {
     try {
       const id = parseInt(req.params.id);
-      const resourceData = req.body;
-      
-      const updatedResource = await storage.updateResource(id, resourceData);
+      const parsed = insertResourceSchema.partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid resource data", errors: parsed.error.issues });
+      }
+
+      const updatedResource = await storage.updateResource(id, parsed.data);
       
       if (!updatedResource) {
         return res.status(404).json({ message: "Resource not found" });
@@ -578,7 +606,6 @@ export function registerRoutes(app: Express): Server {
           type: z.string(),
           date: z.coerce.date(),
           notes: z.string().optional(),
-          participantUserId: z.number().nullable().optional(),
           // Optional on the wire: the quick-book widget on the home page posts
           // without a location, the appointments page always sends one.
           locationCountry: z.string().optional(),
@@ -592,13 +619,15 @@ export function registerRoutes(app: Express): Server {
         })
         .parse(req.body);
 
-      let participantUserId = body.participantUserId ?? null;
       const petId = body.petId ?? null;
 
-      // If this is a pet meetup appointment, auto-link the pet owner as the second participant.
-      if (!participantUserId && petId) {
+      // The second participant is always derived from the pet's owner, never taken
+      // from the request. Accepting it from the body let any user drop an
+      // appointment — with a date and a street address — into a stranger's list.
+      let participantUserId: number | null = null;
+      if (petId) {
         const pet = await storage.getPet(petId);
-        participantUserId = (pet as any)?.ownerId ?? null;
+        participantUserId = pet?.ownerId ?? null;
       }
 
       const appointmentData = insertAppointmentSchema.parse({
@@ -622,7 +651,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(appointment);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid appointment data", errors: error.errors });
+        res.status(400).json({ message: "Invalid appointment data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create appointment" });
       }
@@ -644,7 +673,19 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      const updatedAppointment = await storage.updateAppointment(id, req.body);
+      // Ownership is whatever the row already says. Accepting userId or
+      // participantUserId here would let the owner hand their appointment to a
+      // stranger, or inject rows into someone else's appointment list.
+      const parsed = insertAppointmentSchema
+        .omit({ userId: true, participantUserId: true })
+        .partial()
+        .extend({ status: z.enum(["scheduled", "completed", "cancelled"]).optional() })
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid appointment data", errors: parsed.error.issues });
+      }
+
+      const updatedAppointment = await storage.updateAppointment(id, parsed.data);
       res.json(updatedAppointment);
     } catch (error) {
       res.status(500).json({ message: "Failed to update appointment" });
@@ -709,7 +750,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(application);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid application data", errors: error.errors });
+        res.status(400).json({ message: "Invalid application data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create adoption application" });
       }
@@ -753,12 +794,24 @@ export function registerRoutes(app: Express): Server {
   // Create a new testimonial (authenticated users only)
   app.post("/api/testimonials", isAuthenticated, async (req, res) => {
     try {
-      const testimonialData = insertTestimonialSchema.parse(req.body);
-      const testimonial = await storage.createTestimonial(testimonialData);
+      const parsed = insertTestimonialSchema
+        .omit({ name: true })
+        .extend({ rating: z.number().int().min(1).max(5) })
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid testimonial data", errors: parsed.error.issues });
+      }
+
+      // The display name comes from the session, not the body: it was free text,
+      // so any account could publish a testimonial under someone else's name.
+      const testimonial = await storage.createTestimonial({
+        ...parsed.data,
+        name: req.user!.name,
+      });
       res.status(201).json(testimonial);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid testimonial data", errors: error.errors });
+        res.status(400).json({ message: "Invalid testimonial data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create testimonial" });
       }
@@ -827,7 +880,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(contact);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid emergency contact data", errors: error.errors });
+        res.status(400).json({ message: "Invalid emergency contact data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create emergency contact" });
       }
@@ -849,7 +902,12 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      const updatedContact = await storage.updateEmergencyContact(id, req.body);
+      const parsed = insertEmergencyContactSchema.omit({ userId: true }).partial().safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid emergency contact data", errors: parsed.error.issues });
+      }
+
+      const updatedContact = await storage.updateEmergencyContact(id, parsed.data);
       res.json(updatedContact);
     } catch (error) {
       res.status(500).json({ message: "Failed to update emergency contact" });
@@ -897,30 +955,26 @@ export function registerRoutes(app: Express): Server {
   // in this app moves money, so every row lands as "pending" until an admin
   // matches it against the receiving account statement.
 
-  const paymentProofUpload = multer({
-    storage: multer.diskStorage({
-      destination: (_req: Request, _file: Express.Multer.File, cb: (error: Error | null, destination: string) => void) =>
-        cb(null, uploadDir),
-      filename: (_req: Request, file: Express.Multer.File, cb: (error: Error | null, filename: string) => void) => {
-        const safeExt = path.extname(file.originalname || "").slice(0, 10) || ".png";
-        cb(null, `payment_${Date.now()}_${Math.random().toString(16).slice(2)}${safeExt}`);
-      },
-    }),
-    limits: { fileSize: 5 * 1024 * 1024 },
-    fileFilter: (_req: Request, file: Express.Multer.File, cb: FileFilterCallback) => {
-      if (file.mimetype?.startsWith("image/")) return cb(null, true);
-      cb(new Error("Only image uploads are allowed"));
-    },
-  });
-
   app.post(
     "/api/uploads/payment-proof",
     isAuthenticated,
-    paymentProofUpload.single("file"),
+    uploadLimiter,
+    imageUpload.single("file"),
     async (req, res) => {
       const file = (req as any).file as Express.Multer.File | undefined;
       if (!file) return res.status(400).json({ message: "No file uploaded" });
-      return res.json({ url: `/uploads/${file.filename}` });
+      try {
+        // Stored as a private asset: a receipt carries a wallet number and a name,
+        // and these previously sat at a guessable public URL with no auth.
+        const { url } = await uploadImage(file.buffer, "payment-proof");
+        return res.json({ url });
+      } catch (error) {
+        if (error instanceof UploadError) {
+          return res.status(error.status).json({ message: error.message });
+        }
+        console.error("Payment proof upload failed", error);
+        return res.status(502).json({ message: "Could not store the receipt. Please try again." });
+      }
     },
   );
 
@@ -948,13 +1002,13 @@ export function registerRoutes(app: Express): Server {
     }
   });
 
-  app.post("/api/payments", isAuthenticated, async (req, res) => {
+  app.post("/api/payments", isAuthenticated, paymentLimiter, async (req, res) => {
     try {
       const parsed = submitPaymentSchema.safeParse(req.body);
       if (!parsed.success) {
         return res.status(400).json({
           message: "Invalid payment details",
-          errors: parsed.error.errors,
+          errors: parsed.error.issues,
         });
       }
 
@@ -979,9 +1033,15 @@ export function registerRoutes(app: Express): Server {
         purpose: body.purpose,
         petId: body.petId ?? null,
         appointmentId: body.appointmentId ?? null,
-        amount: body.amount,
-        currency: body.currency || "BDT",
-        receiverAccount: body.receiverAccount ?? null,
+        // The wire format stays a decimal string so the form is unchanged; the
+        // stored figure is an exact integer count of poisha.
+        amountMinor: toMinorUnits(body.amount),
+        currency: body.currency,
+        // Still a customer claim an admin reconciles, not an authoritative
+        // figure. A gateway payment must set this to "server".
+        amountSource: "reported",
+        // Derived here, never taken from the request.
+        receiverAccount: receivingAccountFor(body.method),
         senderName: body.senderName,
         senderAccount: body.senderAccount,
         transactionId: body.transactionId,
@@ -992,9 +1052,60 @@ export function registerRoutes(app: Express): Server {
         proofUrl: body.proofUrl ?? null,
       });
 
+      // onConflictDoNothing returns nothing when the unique index fires, which
+      // is the concurrent-duplicate case the read-then-write check above misses.
+      if (!payment) {
+        return res.status(409).json({
+          message: "That transaction ID has already been submitted",
+        });
+      }
+
+      await storage.recordPaymentEvent({
+        paymentId: payment.id,
+        eventType: "created",
+        toStatus: payment.status,
+        actorUserId: req.user!.id,
+        actorIp: req.ip ?? null,
+      });
+
       res.status(201).json(payment);
     } catch (error) {
+      console.error("Failed to submit payment", error);
       res.status(500).json({ message: "Failed to submit payment" });
+    }
+  });
+
+  /**
+   * Serves a payment receipt.
+   *
+   * Receipts are stored as private Cloudinary assets, so they are not reachable
+   * by URL alone; this route re-checks ownership on every view and redirects to
+   * a short-lived signed URL. Previously the image sat at a public, guessable
+   * path containing someone's wallet number and name.
+   */
+  app.get("/api/payments/:id/proof", isAuthenticated, async (req, res) => {
+    try {
+      const payment = await storage.getPayment(parseInt(req.params.id));
+      if (!payment) return res.status(404).json({ message: "Payment not found" });
+
+      if (payment.userId !== req.user!.id && req.user!.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+      if (!payment.proofUrl) {
+        return res.status(404).json({ message: "No receipt attached" });
+      }
+
+      const publicId = publicIdFromUrl(payment.proofUrl);
+      if (!publicId) {
+        // A pre-Cloudinary /uploads/... path. Those files did not survive the
+        // move off local disk, so say so rather than redirecting nowhere.
+        return res.status(410).json({ message: "This receipt is no longer available" });
+      }
+
+      res.set("Cache-Control", "private, no-store");
+      return res.redirect(signedProofUrl(publicId));
+    } catch {
+      return res.status(500).json({ message: "Failed to load receipt" });
     }
   });
 
@@ -1013,9 +1124,34 @@ export function registerRoutes(app: Express): Server {
       }
 
       await storage.deletePayment(payment.id);
+
+      await storage.recordPaymentEvent({
+        paymentId: payment.id,
+        eventType: "withdrawn",
+        fromStatus: payment.status,
+        actorUserId: req.user!.id,
+        actorIp: req.ip ?? null,
+      });
+
+      // Best effort: the row is soft-deleted either way, but an orphaned receipt
+      // would otherwise sit in storage forever.
+      if (payment.proofUrl) {
+        const publicId = publicIdFromUrl(payment.proofUrl);
+        if (publicId) void destroyImage(publicId, "payment-proof");
+      }
+
       res.status(204).send();
     } catch {
       res.status(500).json({ message: "Failed to delete payment" });
+    }
+  });
+
+  /** The audit trail for one payment. */
+  app.get("/api/admin/payments/:id/events", isAdmin, async (req, res) => {
+    try {
+      res.json(await storage.getPaymentEvents(parseInt(req.params.id)));
+    } catch {
+      res.status(500).json({ message: "Failed to fetch payment history" });
     }
   });
 
@@ -1039,25 +1175,55 @@ export function registerRoutes(app: Express): Server {
         .safeParse(req.body);
 
       if (!parsed.success) {
-        return res.status(400).json({ message: "Invalid review", errors: parsed.error.errors });
+        return res.status(400).json({ message: "Invalid review", errors: parsed.error.issues });
       }
 
-      const payment = await storage.updatePayment(parseInt(req.params.id), {
-        status: parsed.data.status,
+      const id = parseInt(req.params.id);
+      const existing = await storage.getPayment(id);
+      if (!existing || existing.deletedAt) {
+        return res.status(404).json({ message: "Payment not found" });
+      }
+
+      // Only declared transitions are allowed. Without this any status could be
+      // written over any other, including re-verifying a withdrawn claim.
+      const next = parsed.data.status;
+      const current = existing.status as keyof typeof paymentStatusTransitions;
+      if (next !== current && !paymentStatusTransitions[current]?.includes(next)) {
+        return res.status(409).json({
+          message: `Cannot change a ${current} payment to ${next}.`,
+        });
+      }
+
+      const payment = await storage.updatePayment(id, {
+        status: next,
         adminNote: parsed.data.adminNote ?? null,
         reviewedBy: req.user!.id,
         reviewedAt: new Date(),
       });
 
       if (!payment) return res.status(404).json({ message: "Payment not found" });
+
+      // The row keeps only the latest reviewer; the sequence lives here. This is
+      // what makes a later dispute answerable.
+      await storage.recordPaymentEvent({
+        paymentId: payment.id,
+        eventType: "status_changed",
+        fromStatus: current,
+        toStatus: next,
+        actorUserId: req.user!.id,
+        actorIp: req.ip ?? null,
+        note: parsed.data.adminNote ?? null,
+      });
+
       res.json(payment);
-    } catch {
+    } catch (error) {
+      console.error("Failed to update payment", error);
       res.status(500).json({ message: "Failed to update payment" });
     }
   });
 
   // ---------- Contact ----------
-  app.post("/api/contact", async (req, res) => {
+  app.post("/api/contact", publicWriteLimiter, async (req, res) => {
     try {
       const parsed = insertContactMessageSchema
         .omit({ userId: true })
@@ -1066,7 +1232,7 @@ export function registerRoutes(app: Express): Server {
       if (!parsed.success) {
         return res.status(400).json({
           message: "Invalid contact message",
-          errors: parsed.error.errors,
+          errors: parsed.error.issues,
         });
       }
 
@@ -1091,7 +1257,7 @@ export function registerRoutes(app: Express): Server {
   });
 
   // ---------- Newsletter ----------
-  app.post("/api/newsletter", async (req, res) => {
+  app.post("/api/newsletter", publicWriteLimiter, async (req, res) => {
     const schema = z.object({
       email: z.string().email(),
     });
@@ -1118,7 +1284,7 @@ export function registerRoutes(app: Express): Server {
   });
   
   // Get all medical records for a specific pet
-  app.get("/api/pets/:petId/medical-records", async (req, res) => {
+  app.get("/api/pets/:petId/medical-records", isAuthenticated, async (req, res) => {
     try {
       const petId = parseInt(req.params.petId);
       const pet = await storage.getPet(petId);
@@ -1126,7 +1292,12 @@ export function registerRoutes(app: Express): Server {
       if (!pet) {
         return res.status(404).json({ message: "Pet not found" });
       }
-      
+
+      // Matches the single-record route below, which already enforced this.
+      if (pet.ownerId !== req.user!.id && req.user!.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
+
       const records = await storage.getPetMedicalRecordsByPet(petId);
       res.json(records);
     } catch (error) {
@@ -1169,6 +1340,16 @@ export function registerRoutes(app: Express): Server {
           notes: z.string().nullable().optional(),
         })
         .parse(req.body);
+
+      // The body chooses the pet; without this check any user could attach
+      // medical history to a stranger's listing.
+      const targetPet = await storage.getPet(recordData.petId);
+      if (!targetPet) {
+        return res.status(404).json({ message: "Pet not found" });
+      }
+      if (targetPet.ownerId !== req.user!.id && req.user!.role !== "admin") {
+        return res.status(403).json({ message: "Forbidden" });
+      }
       
       const record = await storage.createPetMedicalRecord({
         ...recordData,
@@ -1177,7 +1358,7 @@ export function registerRoutes(app: Express): Server {
       res.status(201).json(record);
     } catch (error) {
       if (error instanceof z.ZodError) {
-        res.status(400).json({ message: "Invalid medical record data", errors: error.errors });
+        res.status(400).json({ message: "Invalid medical record data", errors: error.issues });
       } else {
         res.status(500).json({ message: "Failed to create medical record" });
       }
@@ -1199,7 +1380,15 @@ export function registerRoutes(app: Express): Server {
         return res.status(403).json({ message: "Forbidden" });
       }
       
-      const updatedRecord = await storage.updatePetMedicalRecord(id, req.body);
+      const parsed = insertPetMedicalRecordSchema
+        .omit({ userId: true, petId: true })
+        .partial()
+        .safeParse(req.body);
+      if (!parsed.success) {
+        return res.status(400).json({ message: "Invalid medical record data", errors: parsed.error.issues });
+      }
+
+      const updatedRecord = await storage.updatePetMedicalRecord(id, parsed.data);
       res.json(updatedRecord);
     } catch (error) {
       res.status(500).json({ message: "Failed to update medical record" });
@@ -1231,48 +1420,109 @@ export function registerRoutes(app: Express): Server {
   const httpServer = createServer(app);
   
   // Set up WebSocket server for real-time chat
-  const wss = new WebSocketServer({ server: httpServer, path: '/ws' });
+  // maxPayload matters more than the 2000-char content check below: without it
+  // ws buffers up to 100 MiB per frame and JSON.parse runs on all of it first.
+  const wss = new WebSocketServer({ server: httpServer, path: '/ws', maxPayload: 16 * 1024 });
   
   // Store connected clients
   const clients = new Map<WebSocket, { userId?: number; username?: string; isAdmin?: boolean }>();
   
-  wss.on('connection', (ws) => {
-    console.log('Client connected to WebSocket');
+  wss.on('connection', (ws, req) => {
+    // Identity comes only from a server-signed ticket (see issueChatTicket).
+    // Anything the client claims about itself is ignored: trusting it let any
+    // visitor post as staff, or claim another user's id and receive their
+    // private messages.
     clients.set(ws, {});
-    
+    const ticket = new URL(req.url ?? "/", "http://localhost").searchParams.get("ticket");
+    const ticketUserId = verifyChatTicket(ticket);
+
+    // An absent or invalid ticket used to leave the socket open as a "guest" that
+    // could hold a connection indefinitely, broadcast to every other client, and
+    // probe which user ids were online. Chat requires an account.
+    if (!ticketUserId) {
+      ws.close(4401, "Authentication required");
+      clients.delete(ws);
+      return;
+    }
+
+    // Liveness: without this a half-open connection is never reaped.
+    let alive = true;
+    ws.on('pong', () => { alive = true; });
+
+    // Per-socket flood control. One socket could otherwise drive an unbounded
+    // broadcast fan-out to every other connected client.
+    const RATE_WINDOW_MS = 10_000;
+    const RATE_LIMIT = 20;
+    let windowStart = Date.now();
+    let sentInWindow = 0;
+    const overRateLimit = () => {
+      const now = Date.now();
+      if (now - windowStart > RATE_WINDOW_MS) {
+        windowStart = now;
+        sentInWindow = 0;
+      }
+      return ++sentInWindow > RATE_LIMIT;
+    };
+    // Listeners are attached synchronously below and await this, so a message
+    // sent the instant the socket opens is not lost while the user loads.
+    const identified = (async () => {
+      if (!ticketUserId) return;
+      try {
+        const user = await storage.getUser(ticketUserId);
+        if (user && clients.has(ws)) {
+          clients.set(ws, {
+            userId: user.id,
+            username: user.name || user.username,
+            isAdmin: user.role === "admin",
+          });
+        }
+      } catch (error) {
+        console.error("Chat: could not load ticket user, continuing as guest", error);
+      }
+    })();
+
     // Handle messages from clients
     ws.on('message', async (message) => {
+      await identified;
       try {
-        const data = JSON.parse(message.toString());
-        console.log('Received message:', data);
-        
-        // Handle authentication
-        if (data.type === 'auth') {
-          const { userId, username, isAdmin } = data;
-          clients.set(ws, { userId, username, isAdmin });
-          
-          // Send confirmation back to the client
+        if (overRateLimit()) {
           ws.send(JSON.stringify({
-            type: 'auth_success',
-            data: { userId, username, isAdmin }
+            type: 'error',
+            data: { message: 'You are sending messages too quickly.' },
           }));
-          
           return;
         }
-        
+
+        const data = JSON.parse(message.toString());
+
+        // Older clients still send this; answer with who the server says they are.
+        if (data.type === 'auth') {
+          ws.send(JSON.stringify({ type: 'auth_success', data: clients.get(ws) ?? {} }));
+          return;
+        }
+
         // Handle chat messages
         if (data.type === 'chat_message') {
+          const text = typeof data.message === "string" ? data.message.trim() : "";
+          if (!text || text.length > 2000) {
+            ws.send(JSON.stringify({
+              type: 'error',
+              data: { message: 'Messages must be between 1 and 2000 characters.' }
+            }));
+            return;
+          }
+
           const clientInfo = clients.get(ws);
           const clientMessageId =
             typeof data.clientMessageId === "string" ? data.clientMessageId : undefined;
-          
+
           // Create message object with sender info
           const messageToSend = {
             type: 'chat_message',
             data: {
               id: Date.now(), // Use timestamp as temporary ID
               clientMessageId,
-              message: data.message,
+              message: text,
               sender: {
                 userId: clientInfo?.userId || 'guest',
                 username: clientInfo?.username || 'Guest',
@@ -1284,15 +1534,16 @@ export function registerRoutes(app: Express): Server {
           
           // Broadcast to all clients or target a specific user
           if (data.recipientId) {
-            // Find the recipient and send the private message
+            // Echo to the sender regardless of whether the recipient is connected.
+            // Echoing only on a hit turned this into an oracle for enumerating
+            // which sequential user ids were currently online. Deliver to every
+            // session the recipient has open, not just the first one found.
             for (const [client, info] of clients.entries()) {
               if (info.userId === data.recipientId && client.readyState === WebSocket.OPEN) {
                 client.send(JSON.stringify(messageToSend));
-                // Also send back to the sender
-                ws.send(JSON.stringify(messageToSend));
-                break;
               }
             }
+            ws.send(JSON.stringify(messageToSend));
           } else {
             // Broadcast to all connected clients
             wss.clients.forEach((client) => {
@@ -1313,18 +1564,34 @@ export function registerRoutes(app: Express): Server {
     
     // Handle client disconnection
     ws.on('close', () => {
-      console.log('Client disconnected from WebSocket');
       clients.delete(ws);
     });
-    
-    // Send welcome message
-    ws.send(JSON.stringify({
-      type: 'system_message',
-      data: {
-        message: 'Welcome to PawPal chat! If you\'re logged in, send an auth message to identify yourself.',
-        timestamp: new Date().toISOString()
+
+    // Reap half-open connections; without this they accumulate file descriptors.
+    const heartbeat = setInterval(() => {
+      if (!alive) {
+        ws.terminate();
+        clients.delete(ws);
+        clearInterval(heartbeat);
+        return;
       }
-    }));
+      alive = false;
+      ws.ping();
+    }, 30_000);
+    ws.on('close', () => clearInterval(heartbeat));
+
+    // Send welcome message once we know who connected.
+    identified.then(() => {
+      if (ws.readyState !== WebSocket.OPEN) return;
+      const me = clients.get(ws);
+      ws.send(JSON.stringify({
+        type: 'system_message',
+        data: {
+          message: `Welcome to PawPal chat, ${me?.username ?? "friend"}!`,
+          timestamp: new Date().toISOString()
+        }
+      }));
+    });
   });
   
   return httpServer;

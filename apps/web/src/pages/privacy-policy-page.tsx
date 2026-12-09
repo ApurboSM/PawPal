@@ -2,15 +2,16 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldCheck, Database, Lock, Mail } from "lucide-react";
+import { ANIRBAN } from "@/lib/anirban";
 
 export default function PrivacyPolicyPage() {
   return (
     <>
       <Helmet>
-        <title>Privacy Policy - PawPal</title>
+        <title>Privacy Policy - Biral Bari</title>
         <meta
           name="description"
-          content="Read PawPal's privacy policy to understand how we collect, use, and protect your personal information."
+          content="Read Biral Bari's privacy policy to understand how we collect, use, and protect your personal information."
         />
       </Helmet>
 
@@ -20,7 +21,7 @@ export default function PrivacyPolicyPage() {
           <div className="container mx-auto px-4">
             <h1 className="mb-3 text-3xl font-bold md:text-4xl">Privacy Policy</h1>
             <p className="max-w-3xl text-lg text-white/95">
-              Learn how PawPal collects, uses, and protects your information while you use our platform.
+              Learn how Biral Bari collects, uses, and protects your information while you use our platform.
             </p>
           </div>
         </div>
@@ -44,7 +45,7 @@ export default function PrivacyPolicyPage() {
                   <CardTitle className="text-lg">Need Help?</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm text-neutral-600">
-                  Questions about your data? Contact us at <span className="font-medium text-[#4A6FA5]">info@pawpal.com</span>.
+                  Questions about your data? Call us on <span className="font-medium text-[#4A6FA5]">{ANIRBAN.sanctuary.phone}</span>.
                 </CardContent>
               </Card>
             </div>
@@ -97,7 +98,7 @@ export default function PrivacyPolicyPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-neutral-700">
-                  For privacy questions, reach us at <strong>info@pawpal.com</strong>. Last updated: February 16, 2026.
+                  For privacy questions, call us on <strong>{ANIRBAN.sanctuary.phone}</strong>. Last updated: February 16, 2026.
                 </CardContent>
               </Card>
             </div>

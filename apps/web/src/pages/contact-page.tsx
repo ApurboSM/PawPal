@@ -1,4 +1,5 @@
-import { useState } from "react";
+import { Suspense, lazy, useState } from "react";
+import { Link } from "wouter";
 import { useForm } from "react-hook-form";
 import { zodResolver } from "@hookform/resolvers/zod";
 import { z } from "zod";
@@ -32,8 +33,14 @@ import {
 } from "@/components/ui/select";
 import { useToast } from "@/hooks/use-toast";
 import { apiRequest } from "@/lib/queryClient";
-import { MapPin, Phone, Mail, Clock, CheckCircle } from "lucide-react";
+import { MapPin, Phone, Facebook, Clock, CheckCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
+import { ANIRBAN, BIRAL_BARI_LOCATION } from "@/lib/anirban";
+
+// Leaflet is ~160 KB; load it only once someone reaches this page.
+const LocationMapView = lazy(() =>
+  import("@/components/map/location-map-view").then((m) => ({ default: m.LocationMapView })),
+);
 
 // Form schema
 const contactFormSchema = z.object({
@@ -95,8 +102,8 @@ export default function ContactPage() {
   return (
     <>
       <Helmet>
-        <title>Contact Us - PawPal</title>
-        <meta name="description" content="Get in touch with PawPal for questions about pet adoption, pet care, appointments, or general inquiries. We're here to help with your pet needs." />
+        <title>Contact Us - Biral Bari</title>
+        <meta name="description" content="Get in touch with Biral Bari for questions about pet adoption, pet care, appointments, or general inquiries. We're here to help with your pet needs." />
       </Helmet>
        
       
@@ -125,74 +132,98 @@ export default function ContactPage() {
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
                         <MapPin className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-lg">Our Location</h3>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-lg">Visit Biral Bari</h3>
                         <p className="text-neutral-600 mt-1">
-                          123 Pet Street<br />
-                          Animal City, AC 12345<br />
-                          United States
+                          {ANIRBAN.addressLines[0]}
+                          <br />
+                          {ANIRBAN.addressLines[1]}
+                        </p>
+                        <p className="mt-2 text-sm text-neutral-500">
+                          Café on the {ANIRBAN.cafe.floor}, sanctuary on the {ANIRBAN.sanctuary.floor}.
                         </p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-                
+
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start">
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
                         <Phone className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-lg">Phone Number</h3>
-                        <p className="text-neutral-600 mt-1">
-                          Main Office: (123) 456-7890<br />
-                          Adoption Inquiries: (123) 456-7891<br />
-                          Veterinary Services: (123) 456-7892
-                        </p>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-lg">Call Us</h3>
+                        <dl className="mt-1 space-y-1 text-neutral-600">
+                          <div>
+                            <dt className="inline">{ANIRBAN.trustName}: </dt>
+                            <dd className="inline">
+                              <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap font-medium text-[#4A6FA5] hover:underline">
+                                {ANIRBAN.sanctuary.phone}
+                              </a>
+                            </dd>
+                          </div>
+                          <div>
+                            <dt className="inline">{ANIRBAN.cafe.name}: </dt>
+                            <dd className="inline">
+                              <a href={ANIRBAN.cafe.phoneHref} className="whitespace-nowrap font-medium text-[#4A6FA5] hover:underline">
+                                {ANIRBAN.cafe.phone}
+                              </a>
+                            </dd>
+                          </div>
+                        </dl>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-                
+
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start">
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
-                        <Mail className="h-6 w-6 text-[#4A6FA5]" />
+                        <Facebook className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-lg">Email Address</h3>
-                        <p className="text-neutral-600 mt-1">
-                          General Inquiries: info@pawpal.com<br />
-                          Adoption Team: adopt@pawpal.com<br />
-                          Support: support@pawpal.com
-                        </p>
+                      <div className="min-w-0">
+                        <h3 className="font-semibold text-lg">Message Us</h3>
+                        <a
+                          href={ANIRBAN.cafe.facebook}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 inline-block break-all font-medium text-[#4A6FA5] hover:underline"
+                        >
+                          facebook.com{ANIRBAN.cafe.facebookHandle}
+                        </a>
+                        <a
+                          href={ANIRBAN.cafe.instagram}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="mt-1 block break-all font-medium text-[#4A6FA5] hover:underline"
+                        >
+                          instagram.com{ANIRBAN.cafe.instagramHandle}
+                        </a>
+                        <p className="mt-1 text-sm text-neutral-500">Or use the form — it reaches the same team.</p>
                       </div>
                     </div>
                   </CardContent>
                 </Card>
-                
+
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start">
                       <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
                         <Clock className="h-6 w-6 text-[#4A6FA5]" />
                       </div>
-                      <div>
-                        <h3 className="font-semibold text-lg">Business Hours</h3>
+                      <div className="min-w-0 flex-1">
+                        <h3 className="font-semibold text-lg">Opening Hours</h3>
                         <div className="text-neutral-600 mt-1 space-y-1">
-                          <div className="flex justify-between">
-                            <span>Monday - Friday:</span>
-                            <span>9AM - 6PM</span>
+                          <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
+                            <span>{ANIRBAN.sanctuaryName} sanctuary</span>
+                            <span className="font-medium text-foreground sm:text-right">{ANIRBAN.sanctuary.hours}</span>
                           </div>
-                          <div className="flex justify-between">
-                            <span>Saturday:</span>
-                            <span>10AM - 4PM</span>
-                          </div>
-                          <div className="flex justify-between">
-                            <span>Sunday:</span>
-                            <span>Closed</span>
+                          <div className="flex flex-col sm:flex-row sm:justify-between sm:gap-4">
+                            <span>Robbie Bobbie Café</span>
+                            <span className="font-medium text-foreground sm:text-right">{ANIRBAN.cafe.hours}</span>
                           </div>
                         </div>
                       </div>
@@ -345,14 +376,11 @@ export default function ContactPage() {
           
           {/* Map Section */}
           <div className="mt-12">
-            <h2 className="text-2xl font-bold mb-6">Find Us on the Map</h2>
-            <div className="w-full h-96 rounded-lg overflow-hidden border border-neutral-200 bg-neutral-100 relative">
-              {/* Placeholder for map */}
-              <div className="absolute inset-0 flex items-center justify-center flex-col">
-                <p className="text-neutral-500 mb-2">Interactive map unavailable in this preview</p>
-                <p className="text-sm text-neutral-400">123 Pet Street, Animal City, AC 12345</p>
-              </div>
-            </div>
+            <h2 className="text-2xl font-bold mb-2">Find Us on the Map</h2>
+            <p className="mb-6 text-neutral-600">{ANIRBAN.address}</p>
+            <Suspense fallback={<Skeleton className="h-96 w-full rounded-xl" />}>
+              <LocationMapView location={BIRAL_BARI_LOCATION} heightClass="h-96" />
+            </Suspense>
           </div>
           
           {/* FAQ Section */}
@@ -362,44 +390,60 @@ export default function ContactPage() {
             <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">What are your adoption fees?</CardTitle>
+                  <CardTitle className="text-lg">Can I visit the cats?</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-neutral-600">
-                    Our adoption fees vary by animal type and age. Dogs typically range from $150-$300, cats from $75-$150, and small animals from $25-$75. All fees include spay/neuter, initial vaccinations, and microchipping.
+                    Yes. {ANIRBAN.cafe.name} on the {ANIRBAN.cafe.floor} is open {ANIRBAN.cafe.hours.toLowerCase()}, and
+                    the {ANIRBAN.sanctuaryName} sanctuary is right upstairs. Call the trust on{" "}
+                    <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-[#4A6FA5] hover:underline">
+                      {ANIRBAN.sanctuary.phone}
+                    </a>{" "}
+                    before you come so someone can show you around.
                   </p>
                 </CardContent>
               </Card>
               
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">How long does the adoption process take?</CardTitle>
+                  <CardTitle className="text-lg">What does my donation pay for?</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <ul className="space-y-1 text-neutral-600">
+                    {ANIRBAN.impact.map((item) => (
+                      <li key={item.label} className="flex justify-between gap-4">
+                        <span>{item.label}</span>
+                        <span className="shrink-0 whitespace-nowrap font-medium text-foreground">{item.display}</span>
+                      </li>
+                    ))}
+                  </ul>
+                </CardContent>
+              </Card>
+              
+              <Card>
+                <CardHeader>
+                  <CardTitle className="text-lg">How do I donate?</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-neutral-600">
-                    The adoption process typically takes 1-5 days, depending on the completeness of your application and the availability of our staff to conduct any necessary home visits or interviews.
+                    Send any amount by bKash, Nagad or Brac Bank, and write "{ANIRBAN.donationReference}" as the
+                    reference. Every account number is on the{" "}
+                    <Link href="/donate" className="text-[#4A6FA5] hover:underline">
+                      donation page
+                    </Link>
+                    .
                   </p>
                 </CardContent>
               </Card>
               
               <Card>
                 <CardHeader>
-                  <CardTitle className="text-lg">Do you offer foster opportunities?</CardTitle>
+                  <CardTitle className="text-lg">How else can I help?</CardTitle>
                 </CardHeader>
                 <CardContent>
                   <p className="text-neutral-600">
-                    Yes! We're always looking for caring individuals to foster animals. Fostering is a wonderful way to help animals in need without the long-term commitment of adoption. We provide training and supplies.
-                  </p>
-                </CardContent>
-              </Card>
-              
-              <Card>
-                <CardHeader>
-                  <CardTitle className="text-lg">How can I donate to support your mission?</CardTitle>
-                </CardHeader>
-                <CardContent>
-                  <p className="text-neutral-600">
-                    We accept donations through our website, by mail, or in person. You can donate money, supplies, or your time as a volunteer. All donations are tax-deductible and go directly to supporting our animals.
+                    Give a rescued cat a forever home, share our story and bring a friend, or simply have a coffee
+                    downstairs — the café helps fund the sanctuary. {ANIRBAN.cafe.perk}
                   </p>
                 </CardContent>
               </Card>

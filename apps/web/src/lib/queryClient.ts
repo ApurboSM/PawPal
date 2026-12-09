@@ -9,11 +9,53 @@ export function invalidatePetsQueries(qc: QueryClient) {
   });
 }
 
-async function throwIfResNotOk(res: Response) {
-  if (!res.ok) {
-    const text = (await res.text()) || res.statusText;
-    throw new Error(`${res.status}: ${text}`);
+/** A failed API call. `message` is always safe to show a user; `status` is 0 when the server was never reached. */
+export class ApiError extends Error {
+  constructor(
+    public status: number,
+    message: string,
+  ) {
+    super(message);
+    this.name = "ApiError";
   }
+}
+
+/**
+ * Builds a readable ApiError from a failed response. Our API always answers in
+ * JSON; anything else (an HTML page from a host or proxy, e.g. Netlify's 404)
+ * means the request never reached it, and must not be dumped into a toast.
+ */
+export async function toApiError(res: Response, fallback?: string): Promise<ApiError> {
+  const body = await res.text().catch(() => "");
+  try {
+    const data = JSON.parse(body);
+    // Validation failures carry the field-level reason; it beats "Invalid details".
+    const message = data?.errors?.[0]?.message ?? data?.message;
+    if (typeof message === "string" && message) return new ApiError(res.status, message);
+  } catch {
+    // Not JSON — fall through to a status-based message.
+  }
+
+  if (res.status === 404 || res.status >= 502) {
+    return new ApiError(
+      res.status,
+      "Biral Bari's server can't be reached right now. Please try again in a moment.",
+    );
+  }
+  return new ApiError(res.status, fallback ?? "Something went wrong. Please try again.");
+}
+
+/** fetch, but a dropped connection becomes an ApiError instead of "Failed to fetch". */
+async function send(url: string, init: RequestInit): Promise<Response> {
+  try {
+    return await fetch(url, init);
+  } catch {
+    throw new ApiError(0, "Can't reach Biral Bari. Check your internet connection and try again.");
+  }
+}
+
+async function throwIfResNotOk(res: Response) {
+  if (!res.ok) throw await toApiError(res);
 }
 
 export async function apiRequest(
@@ -21,7 +63,7 @@ export async function apiRequest(
   url: string,
   data?: unknown | undefined,
 ): Promise<Response> {
-  const res = await fetch(url, {
+  const res = await send(url, {
     method,
     headers: data ? { "Content-Type": "application/json" } : {},
     body: data ? JSON.stringify(data) : undefined,
@@ -38,7 +80,7 @@ export const getQueryFn: <T>(options: {
 }) => QueryFunction<T> =
   ({ on401: unauthorizedBehavior }) =>
   async ({ queryKey }) => {
-    const res = await fetch(queryKey[0] as string, {
+    const res = await send(queryKey[0] as string, {
       credentials: "include",
     });
 

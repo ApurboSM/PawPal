@@ -12,7 +12,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
-import { apiRequest, invalidatePetsQueries, queryClient } from "@/lib/queryClient";
+import { apiRequest, invalidatePetsQueries, queryClient, toApiError } from "@/lib/queryClient";
 import {
   Table,
   TableBody,
@@ -42,7 +42,7 @@ import {
   AlertDialogTrigger,
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
-import { Calendar, MapPin, Phone, User, PawPrint, Pencil, Trash2, Settings } from "lucide-react";
+import { Calendar, MapPin, Phone, User, PawPrint, Pencil, Trash2, Settings, LogOut, Heart } from "lucide-react";
 
 const appointmentTypeLabel = (type: string) => {
   if (type === "meet_and_greet") return "Meet & Greet";
@@ -50,6 +50,61 @@ const appointmentTypeLabel = (type: string) => {
   if (type === "grooming") return "Grooming Services";
   return type;
 };
+
+/** Badge styles keyed by the stored status, so a cancelled visit never reads "Upcoming". */
+const STATUS_BADGE: Record<string, { label: string; className: string }> = {
+  scheduled: { label: "Scheduled", className: "bg-[#D58BAA] text-white" },
+  completed: { label: "Completed", className: "bg-emerald-600 text-white" },
+  cancelled: { label: "Cancelled", className: "bg-neutral-400 text-white" },
+  pending: { label: "Pending review", className: "bg-amber-500 text-white" },
+  approved: { label: "Approved", className: "bg-emerald-600 text-white" },
+  rejected: { label: "Not approved", className: "bg-neutral-400 text-white" },
+  adopted: { label: "Adopted", className: "bg-emerald-600 text-white" },
+};
+
+function StatusBadge({ status }: { status?: string | null }) {
+  const style = STATUS_BADGE[status ?? ""] ?? { label: status ?? "—", className: "bg-neutral-400 text-white" };
+  return <Badge className={`border-0 ${style.className}`}>{style.label}</Badge>;
+}
+
+function EmptyState({ message, href, action }: { message: string; href: string; action: string }) {
+  return (
+    <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[#ECD3DF] bg-white/60 px-6 py-10 text-center">
+      <p className="text-[#845069]">{message}</p>
+      <Link href={href}>
+        <Button size="sm" className="bg-[#4A6FA5] hover:bg-[#3A5A87]">{action}</Button>
+      </Link>
+    </div>
+  );
+}
+
+function AppointmentCard({ appointment, petName }: { appointment: Appointment; petName: string }) {
+  return (
+    <Link href={`/appointments/${appointment.id}`} className="block">
+      <Card className="h-full border border-[#ECD3DF] bg-white/90 text-[#70485F] shadow-md transition-all hover:-translate-y-0.5 hover:shadow-xl">
+        <CardContent className="p-5">
+          <div className="mb-4 flex items-start justify-between gap-3">
+            <div>
+              <p className="mb-1 text-xs uppercase tracking-wide text-[#9A6A80]">Appointment #{appointment.id}</p>
+              <h3 className="text-lg font-semibold text-[#5F2F47]">{appointmentTypeLabel(appointment.type)}</h3>
+            </div>
+            <StatusBadge status={appointment.status} />
+          </div>
+          <div className="space-y-2 text-sm">
+            <p>
+              <span className="font-medium">Date:</span> {format(new Date(appointment.date!), "PPP p")}
+            </p>
+            <p>
+              <span className="font-medium">Pet:</span> {petName}
+            </p>
+            <p className="line-clamp-2 text-[#70485F]/80">{appointment.notes?.trim() || "No additional notes."}</p>
+          </div>
+          <div className="mt-4 text-sm font-medium text-[#B35C84]">View details →</div>
+        </CardContent>
+      </Card>
+    </Link>
+  );
+}
 
 type EditPetDraft = Pick<
   Pet,
@@ -64,11 +119,11 @@ export default function ProfilePage() {
     "my-pets",
     "settings",
     "appointment-history",
-    "adopt-sell",
+    "adoption",
   ]);
   const initialTab = tabParam && allowedTabs.has(tabParam) ? tabParam : "my-profile";
 
-  const { user } = useAuth();
+  const { user, logoutMutation } = useAuth();
   const { toast } = useToast();
   const [editPet, setEditPet] = useState<EditPetDraft | null>(null);
   const [editPetImageFile, setEditPetImageFile] = useState<File | null>(null);
@@ -109,24 +164,34 @@ export default function ProfilePage() {
     [appointments],
   );
   const now = Date.now();
+  // A cancelled visit is history even if its date is still ahead.
+  const isUpcoming = (a: Appointment) => new Date(a.date!).getTime() >= now && a.status !== "cancelled";
   const upcomingAppointments = useMemo(
-    () => appointmentHistory.filter((a) => new Date(a.date!).getTime() >= now),
+    () => appointmentHistory.filter(isUpcoming),
     [appointmentHistory, now],
   );
   const pastAppointments = useMemo(
     () =>
       appointmentHistory
-        .filter((a) => new Date(a.date!).getTime() < now)
+        .filter((a) => !isUpcoming(a))
         .sort((a, b) => new Date(b.date!).getTime() - new Date(a.date!).getTime()),
     [appointmentHistory, now],
   );
+  const petNameFor = (petId?: number | null) =>
+    petId ? allPetById.get(petId)?.name ?? `Pet #${petId}` : "None selected";
 
-  const adoptedApps = useMemo(
-    () => adoptionApplications.filter((a) => (a.status ?? "pending") === "approved"),
+  // Every application, newest first — pending ones are the ones people check on.
+  const sortedApplications = useMemo(
+    () =>
+      [...adoptionApplications].sort(
+        (a, b) =>
+          new Date(b.applicationDate ?? 0).getTime() - new Date(a.applicationDate ?? 0).getTime(),
+      ),
     [adoptionApplications],
   );
 
-  const sellHistoryPets = useMemo(
+  // Pets this user listed that have since found (or are finding) a home.
+  const rehomedPets = useMemo(
     () => myPets.filter((p) => ["adopted", "pending"].includes(p.status ?? "available")),
     [myPets],
   );
@@ -183,10 +248,7 @@ export default function ProfilePage() {
           body: fd,
           credentials: "include",
         });
-        if (!uploadRes.ok) {
-          const text = await uploadRes.text();
-          throw new Error(text || "Failed to upload image");
-        }
+        if (!uploadRes.ok) throw await toApiError(uploadRes, "Failed to upload image");
         const uploaded = (await uploadRes.json()) as { url: string };
         imageUrl = uploaded.url;
       }
@@ -224,8 +286,8 @@ export default function ProfilePage() {
   return (
     <>
       <Helmet>
-        <title>My Profile - PawPal</title>
-        <meta name="description" content="Manage your PawPal profile, pets, and history." />
+        <title>My Profile - Biral Bari</title>
+        <meta name="description" content="Manage your Biral Bari profile, pets, and history." />
       </Helmet>
 
 
@@ -255,8 +317,12 @@ export default function ProfilePage() {
           </div>
 
           <Tabs defaultValue={initialTab}>
-            <div className="mb-6 overflow-x-auto">
-              <TabsList className="flex w-max min-w-full">
+            {/* A centred pill rather than a full-width strip. The pill itself is
+                centred (mx-auto); its contents start at the left, because
+                justify-center on an overflowing row pushes the first tabs off the
+                left edge where they can't be scrolled back into view. */}
+            <div className="mb-6">
+              <TabsList className="mx-auto flex w-max max-w-full justify-start">
                 <TabsTrigger value="my-profile" className="whitespace-nowrap">My Profile</TabsTrigger>
                 <TabsTrigger value="my-pets" className="whitespace-nowrap">
                 My Pets
@@ -274,7 +340,7 @@ export default function ProfilePage() {
                   {appointmentHistory.length}
                 </span>
               </TabsTrigger>
-              <TabsTrigger value="adopt-sell" className="whitespace-nowrap">Adopt / Sell</TabsTrigger>
+              <TabsTrigger value="adoption" className="whitespace-nowrap">Adoption</TabsTrigger>
               </TabsList>
             </div>
 
@@ -370,20 +436,64 @@ export default function ProfilePage() {
                     Settings
                   </CardTitle>
                 </CardHeader>
-                <CardContent className="space-y-4 max-w-xl">
-                  <div className="grid grid-cols-1 gap-4">
-                    <Button
-                      className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
-                      disabled={updateProfileMutation.isPending}
-                      onClick={() => {
-                        updateProfileMutation.mutate(profileDraft);
-                      }}
-                    >
-                      Save Settings
-                    </Button>
-                    <div className="text-sm text-neutral-600">
-                      Use the <span className="font-medium">My Profile</span> tab to edit your profile details.
+                {/* There is nothing to toggle server-side yet, so this is the
+                    account panel: sign-in details, shortcuts, and sign out. */}
+                <CardContent className="space-y-6">
+                  <section aria-labelledby="account-heading">
+                    <h3 id="account-heading" className="mb-3 text-sm font-semibold text-foreground">
+                      Sign-in details
+                    </h3>
+                    <dl className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+                      {[
+                        ["Email", user.email],
+                        ["Username", user.username],
+                      ].map(([label, value]) => (
+                        <div key={label} className="rounded-lg border bg-white p-4">
+                          <dt className="text-sm text-neutral-500">{label}</dt>
+                          <dd className="break-all font-medium">{value}</dd>
+                        </div>
+                      ))}
+                    </dl>
+                    <p className="mt-2 text-xs text-neutral-500">
+                      To change your name, phone or location, use the My Profile tab.
+                    </p>
+                  </section>
+
+                  <section aria-labelledby="shortcuts-heading">
+                    <h3 id="shortcuts-heading" className="mb-3 text-sm font-semibold text-foreground">
+                      Shortcuts
+                    </h3>
+                    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                      {[
+                        { href: "/payments", label: "My payments & donations" },
+                        { href: "/appointments", label: "Book an appointment" },
+                        { href: "/pets/register", label: "List a pet for adoption" },
+                      ].map((link) => (
+                        <Link
+                          key={link.href}
+                          href={link.href}
+                          className="rounded-lg border bg-white p-4 text-sm font-medium text-[#4A6FA5] transition hover:border-[#4A6FA5]/40 hover:shadow-sm"
+                        >
+                          {link.label} →
+                        </Link>
+                      ))}
                     </div>
+                  </section>
+
+                  <div className="flex items-center justify-between gap-4 rounded-lg border border-red-100 bg-red-50/60 p-4">
+                    <div>
+                      <p className="font-medium text-foreground">Sign out</p>
+                      <p className="text-sm text-neutral-600">End your session on this device.</p>
+                    </div>
+                    <Button
+                      variant="outline"
+                      className="border-red-200 text-red-600 hover:bg-red-50 hover:text-red-700"
+                      disabled={logoutMutation.isPending}
+                      onClick={() => logoutMutation.mutate()}
+                    >
+                      <LogOut className="mr-2 h-4 w-4" />
+                      Sign out
+                    </Button>
                   </div>
                 </CardContent>
               </Card>
@@ -408,12 +518,12 @@ export default function ProfilePage() {
                     </div>
                   ) : (
                     <div className="overflow-x-auto">
-                      <Table className="min-w-[680px]">
+                      <Table>
                       <TableHeader>
                         <TableRow>
                           <TableHead>Pet</TableHead>
-                          <TableHead>Status</TableHead>
-                          <TableHead>Location</TableHead>
+                          <TableHead className="hidden sm:table-cell">Status</TableHead>
+                          <TableHead className="hidden md:table-cell">Location</TableHead>
                           <TableHead className="text-right">Actions</TableHead>
                         </TableRow>
                       </TableHeader>
@@ -422,19 +532,28 @@ export default function ProfilePage() {
                           <TableRow key={p.id}>
                             <TableCell>
                               <div className="flex items-center gap-3">
-                                <img src={p.imageUrl} alt={p.name} className="h-10 w-10 rounded object-cover" />
-                                <div>
+                                <span className="relative flex h-10 w-10 shrink-0 items-center justify-center overflow-hidden rounded bg-primary/10">
+                                  <PawPrint className="h-4 w-4 text-primary/40" aria-hidden="true" />
+                                  <img
+                                    src={p.imageUrl}
+                                    alt={p.name}
+                                    onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+                                    className="absolute inset-0 h-full w-full object-cover"
+                                  />
+                                </span>
+                                <div className="min-w-0">
                                   <Link href={`/pets/${p.id}`} className="font-medium text-[#4A6FA5] underline">
                                     {p.name}
                                   </Link>
-                                  <div className="text-xs text-neutral-600">{p.breed}</div>
+                                  <div className="truncate text-xs text-neutral-600">{p.breed}</div>
+                                  <Badge className="mt-1 bg-[#6B8DB9] text-white sm:hidden">{p.status}</Badge>
                                 </div>
                               </div>
                             </TableCell>
-                            <TableCell>
+                            <TableCell className="hidden sm:table-cell">
                               <Badge className="bg-[#6B8DB9] text-white">{p.status}</Badge>
                             </TableCell>
-                            <TableCell>{p.location}</TableCell>
+                            <TableCell className="hidden md:table-cell">{p.location}</TableCell>
                             <TableCell className="text-right">
                               <div className="inline-flex gap-2">
                                 <Dialog
@@ -468,8 +587,8 @@ export default function ProfilePage() {
                                         });
                                       }}
                                     >
-                                      <Pencil className="h-4 w-4 mr-1" />
-                                      Edit
+                                      <Pencil className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+                                      <span className="sr-only sm:not-sr-only">Edit</span>
                                     </Button>
                                   </DialogTrigger>
                                   <DialogContent className="max-w-2xl">
@@ -544,8 +663,8 @@ export default function ProfilePage() {
                                 <AlertDialog>
                                   <AlertDialogTrigger asChild>
                                     <Button variant="destructive" size="sm">
-                                      <Trash2 className="h-4 w-4 mr-1" />
-                                      Delete
+                                      <Trash2 className="h-4 w-4 sm:mr-1" aria-hidden="true" />
+                                      <span className="sr-only sm:not-sr-only">Delete</span>
                                     </Button>
                                   </AlertDialogTrigger>
                                   <AlertDialogContent>
@@ -588,15 +707,15 @@ export default function ProfilePage() {
                 <CardContent>
                   <Tabs defaultValue="upcoming" className="space-y-4">
                     <div className="overflow-x-auto">
-                      <TabsList className="bg-white/80 backdrop-blur-sm border border-[#F1DCE7] rounded-2xl p-1 h-auto inline-flex w-max min-w-full sm:min-w-0">
+                      <TabsList className="grid h-auto w-full grid-cols-2 rounded-2xl border border-[#F1DCE7] bg-white/80 p-1 backdrop-blur-sm sm:inline-flex sm:w-max">
                       <TabsTrigger value="upcoming" className="rounded-xl px-4 py-2 data-[state=active]:bg-[#C97A9E] data-[state=active]:text-white data-[state=active]:shadow-sm">
-                        Upcoming Appointments
+                        Upcoming<span className="hidden sm:inline">&nbsp;Appointments</span>
                         <span className="ml-2 text-xs bg-white/75 text-[#845069] rounded-full px-2 py-0.5">
                           {upcomingAppointments.length}
                         </span>
                       </TabsTrigger>
                       <TabsTrigger value="past" className="rounded-xl px-4 py-2 data-[state=active]:bg-[#C97A9E] data-[state=active]:text-white data-[state=active]:shadow-sm">
-                        Past Appointments
+                        Past<span className="hidden sm:inline">&nbsp;Appointments</span>
                         <span className="ml-2 text-xs bg-white/75 text-[#845069] rounded-full px-2 py-0.5">
                           {pastAppointments.length}
                         </span>
@@ -606,37 +725,11 @@ export default function ProfilePage() {
 
                     <TabsContent value="upcoming">
                       {upcomingAppointments.length === 0 ? (
-                        <div className="text-[#845069]">No upcoming appointments.</div>
+                        <EmptyState message="No upcoming appointments." href="/appointments" action="Book a visit" />
                       ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                           {upcomingAppointments.map((a) => (
-                            <Link key={a.id} href={`/appointments/${a.id}`} className="block">
-                              <Card className="h-full border border-[#ECD3DF] bg-white/90 text-[#70485F] shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer">
-                                <CardContent className="p-5">
-                                  <div className="flex items-start justify-between gap-3 mb-4">
-                                    <div>
-                                      <p className="text-xs text-[#9A6A80] mb-1 uppercase tracking-wide">Appointment #{a.id}</p>
-                                      <h3 className="font-semibold text-lg text-[#5F2F47]">{appointmentTypeLabel(a.type)}</h3>
-                                    </div>
-                                    <Badge className="bg-[#D58BAA] text-white border border-[#C97C9E]">Upcoming</Badge>
-                                  </div>
-
-                                  <div className="space-y-2 text-sm">
-                                    <p className="text-[#70485F]">
-                                      <span className="font-medium">Date:</span> {format(new Date(a.date!), "PPP p")}
-                                    </p>
-                                    <p className="text-[#70485F]">
-                                      <span className="font-medium">Pet:</span>{" "}
-                                      {a.petId ? allPetById.get(a.petId)?.name ?? `Pet #${a.petId}` : "None selected"}
-                                    </p>
-                                    <p className="text-[#70485F]/80 line-clamp-2">
-                                      {a.notes?.trim() || "No additional notes."}
-                                    </p>
-                                  </div>
-                                  <div className="mt-4 text-sm font-medium text-[#B35C84]">View details →</div>
-                                </CardContent>
-                              </Card>
-                            </Link>
+                            <AppointmentCard key={a.id} appointment={a} petName={petNameFor(a.petId)} />
                           ))}
                         </div>
                       )}
@@ -644,37 +737,11 @@ export default function ProfilePage() {
 
                     <TabsContent value="past">
                       {pastAppointments.length === 0 ? (
-                        <div className="text-[#845069]">No past appointments yet.</div>
+                        <EmptyState message="No past appointments yet." href="/appointments" action="Book your first visit" />
                       ) : (
-                        <div className="grid grid-cols-1 md:grid-cols-2 gap-5">
+                        <div className="grid grid-cols-1 gap-5 md:grid-cols-2">
                           {pastAppointments.map((a) => (
-                            <Link key={a.id} href={`/appointments/${a.id}`} className="block">
-                              <Card className="h-full border border-[#ECD3DF] bg-white/90 text-[#70485F] shadow-md hover:shadow-xl hover:-translate-y-0.5 transition-all cursor-pointer">
-                                <CardContent className="p-5">
-                                  <div className="flex items-start justify-between gap-3 mb-4">
-                                    <div>
-                                      <p className="text-xs text-[#9A6A80] mb-1 uppercase tracking-wide">Appointment #{a.id}</p>
-                                      <h3 className="font-semibold text-lg text-[#5F2F47]">{appointmentTypeLabel(a.type)}</h3>
-                                    </div>
-                                    <Badge className="bg-[#BFA8B3] text-white border border-[#AF95A1]">Past</Badge>
-                                  </div>
-
-                                  <div className="space-y-2 text-sm">
-                                    <p className="text-[#70485F]">
-                                      <span className="font-medium">Date:</span> {format(new Date(a.date!), "PPP p")}
-                                    </p>
-                                    <p className="text-[#70485F]">
-                                      <span className="font-medium">Pet:</span>{" "}
-                                      {a.petId ? allPetById.get(a.petId)?.name ?? `Pet #${a.petId}` : "None selected"}
-                                    </p>
-                                    <p className="text-[#70485F]/80 line-clamp-2">
-                                      {a.notes?.trim() || "No additional notes."}
-                                    </p>
-                                  </div>
-                                  <div className="mt-4 text-sm font-medium text-[#B35C84]">View details →</div>
-                                </CardContent>
-                              </Card>
-                            </Link>
+                            <AppointmentCard key={a.id} appointment={a} petName={petNameFor(a.petId)} />
                           ))}
                         </div>
                       )}
@@ -684,78 +751,64 @@ export default function ProfilePage() {
               </Card>
             </TabsContent>
 
-            <TabsContent value="adopt-sell">
-              <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
+            <TabsContent value="adoption">
+              <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
                 <Card>
                   <CardHeader>
-                    <CardTitle>Adoption History</CardTitle>
+                    <CardTitle className="flex items-center gap-2">
+                      <Heart className="h-5 w-5 text-[#4A6FA5]" />
+                      Your Adoption Applications
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {adoptedApps.length === 0 ? (
-                      <div className="text-neutral-600">No approved adoptions yet.</div>
+                    {sortedApplications.length === 0 ? (
+                      <EmptyState message="You haven't applied to adopt yet." href="/pets" action="Meet the cats" />
                     ) : (
-                      <div className="overflow-x-auto">
-                        <Table className="min-w-[460px]">
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Application</TableHead>
-                            <TableHead>Pet</TableHead>
-                            <TableHead>Status</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {adoptedApps.map((a) => (
-                            <TableRow key={a.id}>
-                              <TableCell className="font-medium">#{a.id}</TableCell>
-                              <TableCell>
-                                <Link href={`/pets/${a.petId}`} className="text-[#4A6FA5] underline">
-                                  Pet #{a.petId}
-                                </Link>
-                              </TableCell>
-                              <TableCell>
-                                <Badge className="bg-[#6B8DB9] text-white">{a.status}</Badge>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                        </Table>
-                      </div>
+                      <ul className="divide-y rounded-lg border bg-white">
+                        {sortedApplications.map((a) => (
+                          <li key={a.id} className="flex items-center justify-between gap-4 p-4">
+                            <div className="min-w-0">
+                              <Link href={`/pets/${a.petId}`} className="block truncate font-medium text-[#4A6FA5] hover:underline">
+                                {petNameFor(a.petId)}
+                              </Link>
+                              <p className="text-xs text-neutral-500">
+                                Application #{a.id}
+                                {a.applicationDate ? ` · ${format(new Date(a.applicationDate), "PPP")}` : ""}
+                              </p>
+                            </div>
+                            <StatusBadge status={a.status} />
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </CardContent>
                 </Card>
-
+            
                 <Card>
                   <CardHeader>
-                    <CardTitle>Sell / Listing History</CardTitle>
+                    <CardTitle className="flex items-center gap-2">
+                      <PawPrint className="h-5 w-5 text-[#4A6FA5]" />
+                      Pets You've Rehomed
+                    </CardTitle>
                   </CardHeader>
                   <CardContent>
-                    {sellHistoryPets.length === 0 ? (
-                      <div className="text-neutral-600">No adopted/pending listings yet.</div>
+                    {rehomedPets.length === 0 ? (
+                      <EmptyState
+                        message="None of your listed pets has been adopted yet."
+                        href="/pets/register"
+                        action="List a pet"
+                      />
                     ) : (
-                      <div className="overflow-x-auto">
-                        <Table className="min-w-[420px]">
-                        <TableHeader>
-                          <TableRow>
-                            <TableHead>Pet</TableHead>
-                            <TableHead>Status</TableHead>
-                          </TableRow>
-                        </TableHeader>
-                        <TableBody>
-                          {sellHistoryPets.map((p) => (
-                            <TableRow key={p.id}>
-                              <TableCell>
-                                <Link href={`/pets/${p.id}`} className="text-[#4A6FA5] underline">
-                                  {p.name}
-                                </Link>
-                              </TableCell>
-                              <TableCell>
-                                <Badge className="bg-[#6B8DB9] text-white">{p.status}</Badge>
-                              </TableCell>
-                            </TableRow>
-                          ))}
-                        </TableBody>
-                        </Table>
-                      </div>
+                      <ul className="divide-y rounded-lg border bg-white">
+                        {rehomedPets.map((p) => (
+                          <li key={p.id} className="flex items-center justify-between gap-4 p-4">
+                            <Link href={`/pets/${p.id}`} className="truncate font-medium text-[#4A6FA5] hover:underline">
+                              {p.name}
+                            </Link>
+                            <StatusBadge status={p.status} />
+                          </li>
+                        ))}
+                      </ul>
                     )}
                   </CardContent>
                 </Card>

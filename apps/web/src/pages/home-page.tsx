@@ -2,6 +2,7 @@ import { Suspense, lazy } from "react";
 import { HeroBanner } from "@/components/sections/hero-banner";
 import { HowItWorks } from "@/components/sections/how-it-works";
 import { PetCategories } from "@/components/sections/pet-categories";
+import { BiralBariBand } from "@/components/sections/biral-bari-band";
 import { LazyMount } from "@/components/layout/lazy-mount";
 import { Helmet } from "react-helmet";
 import { CardGridSkeleton, FormSkeleton } from "@/components/skeletons/page-skeletons";
@@ -36,8 +37,8 @@ export default function HomePage() {
   return (
     <>
       <Helmet>
-        <title>PawPal - Pet Adoption & Care Platform</title>
-        <meta name="description" content="Find your perfect companion at PawPal. Adopt, care, and connect with pets looking for their forever homes." />
+        <title>Biral Bari - Pet Adoption & Care Platform</title>
+        <meta name="description" content="Find your perfect companion at Biral Bari. Adopt, care, and connect with pets looking for their forever homes." />
       </Helmet>
       
       
@@ -74,7 +75,9 @@ export default function HomePage() {
         </LazyMount>
 
         <HowItWorks />
-        
+
+        <BiralBariBand />
+
         <PetCategories />
 
         <LazyMount

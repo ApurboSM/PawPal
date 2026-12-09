@@ -179,10 +179,10 @@ export default function AuthPage() {
   return (
     <>
       <Helmet>
-        <title>Login or Sign Up - PawPal</title>
+        <title>Login or Sign Up - Biral Bari</title>
         <meta
           name="description"
-          content="Join PawPal to find your perfect pet companion. Login or sign up to access adoption applications, appointments, and more."
+          content="Join Biral Bari to find your perfect pet companion. Login or sign up to access adoption applications, appointments, and more."
         />
       </Helmet>
 
@@ -194,9 +194,9 @@ export default function AuthPage() {
       ) : (
         <main className="min-h-screen bg-gradient-to-b from-background via-white to-muted py-8 sm:py-12">
           <div className="container mx-auto max-w-7xl px-4">
-            <div className="grid grid-cols-1 items-start gap-6 lg:gap-8 xl:grid-cols-12">
+            <div className="grid grid-cols-1 items-start gap-6 lg:grid-cols-12 lg:gap-8">
               {/* Auth card */}
-              <div className="w-full xl:col-span-5">
+              <div className="w-full lg:col-span-5">
                 <Tabs value={activeTab} onValueChange={onTabChange} className="w-full">
                   {/* The list is tinted and the active trigger is white, so the
                       selected tab is the one that stands out. */}
@@ -314,7 +314,7 @@ export default function AuthPage() {
                           <Card className="rounded-3xl border-primary/15 shadow-[0_18px_45px_-30px_rgba(255,105,180,0.7)]">
                             <CardHeader className="pb-3">
                               <CardTitle>Create an Account</CardTitle>
-                              <CardDescription>Join PawPal to start your pet adoption journey.</CardDescription>
+                              <CardDescription>Join Biral Bari to start your pet adoption journey.</CardDescription>
                             </CardHeader>
                             <CardContent>
                               <Form {...registerForm}>
@@ -471,7 +471,7 @@ export default function AuthPage() {
                 initial={prefersReducedMotion ? false : { opacity: 0, y: 16 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.4, ease: [0.22, 1, 0.36, 1] }}
-                className="w-full xl:col-span-7"
+                className="w-full lg:col-span-7"
               >
                 <div
                   className="h-full rounded-3xl bg-primary p-6 text-primary-foreground shadow-[0_25px_60px_-35px_rgba(255,105,180,0.9)] sm:p-8 lg:p-10"
@@ -484,7 +484,7 @@ export default function AuthPage() {
                 >
                   <div className="mb-6 flex items-center gap-2">
                     <PawPrint className="h-9 w-9 sm:h-10 sm:w-10" aria-hidden="true" />
-                    <span className="text-2xl font-bold sm:text-3xl">PawPal</span>
+                    <span className="text-2xl font-bold sm:text-3xl">Biral Bari</span>
                   </div>
 
                   <h1 className="mb-3 text-3xl font-bold leading-tight sm:text-4xl">Find Your Forever Friend</h1>
@@ -506,10 +506,10 @@ export default function AuthPage() {
 
                   <figure className="rounded-2xl bg-white/15 p-5">
                     <blockquote className="text-sm italic leading-relaxed text-primary-foreground/95 sm:text-base">
-                      "Adopting from PawPal was the best decision we ever made. The process was seamless, and now we
-                      can't imagine life without our furry family member!"
+                      "We rescue, rehabilitate, and provide lifelong care for abandoned, injured, or vulnerable cats in
+                      Dhaka — a sanctuary just upstairs, powered by love (and coffee)."
                     </blockquote>
-                    <figcaption className="mt-2.5 text-sm font-semibold">— The Johnson Family</figcaption>
+                    <figcaption className="mt-2.5 text-sm font-semibold">— AniRBan Trust</figcaption>
                   </figure>
 
                   <p className="mt-6 flex items-center gap-2 text-sm text-primary-foreground/90">

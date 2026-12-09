@@ -1,0 +1,6 @@
+node_modules
+dist
+package-lock.json
+apps/web/attached_assets
+apps/web/public
+assets

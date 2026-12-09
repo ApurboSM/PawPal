@@ -29,8 +29,16 @@ export default defineConfig({
   server: {
     port: 5175,
     strictPort: true,
+    // quick tunnels get a random *.trycloudflare.com host; Vite 5.4+ blocks unknown hosts
+    allowedHosts: [".trycloudflare.com"],
     proxy: {
       "/api": {
+        target: "http://localhost:5000",
+        changeOrigin: true,
+      },
+      // Uploaded pet photos are served by the API; without this the browser
+      // gets index.html back and the <img> shows broken.
+      "/uploads": {
         target: "http://localhost:5000",
         changeOrigin: true,
       },

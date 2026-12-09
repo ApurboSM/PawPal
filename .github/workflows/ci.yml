@@ -1,0 +1,67 @@
+name: CI
+
+on:
+  push:
+    branches: ["**"]
+  pull_request:
+
+# A new push to the same branch cancels the previous run.
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/api/package-lock.json
+            apps/web/package-lock.json
+
+      # `npm ci` rather than `npm install`, so the build is reproducible and a
+      # dependency cannot drift between here and Render. This is why the API
+      # lockfile is committed; .gitignore used to exclude it.
+      - name: Install (root)
+        run: npm ci
+
+      - name: Install (api)
+        run: npm --prefix apps/api ci
+
+      - name: Install (web)
+        run: npm --prefix apps/web ci
+
+      - name: Link shared package
+        run: node scripts/link-shared-deps.mjs
+
+      - name: Typecheck
+        run: npm run check
+
+      - name: Lint
+        run: npm run lint
+
+      # Production dependencies only. Dev-tool advisories are not shipped to
+      # users and should not block a release; a high or critical in something
+      # that runs in production should.
+      - name: Audit (api, production deps)
+        run: npm --prefix apps/api audit --omit=dev --audit-level=high
+
+      - name: Audit (web, production deps)
+        run: npm --prefix apps/web audit --omit=dev --audit-level=high
+
+      # The regression net for the authorization, payment-integrity, upload and
+      # rate-limiting fixes. If one of these breaks, it should break here rather
+      # than in production.
+      - name: Test
+        run: npm test
+
+      - name: Build
+        run: npm run build

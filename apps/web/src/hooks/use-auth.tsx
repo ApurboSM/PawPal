@@ -95,7 +95,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       queryClient.setQueryData(["/api/user"], user);
       toast({
         title: "Registration successful",
-        description: `Welcome to PawPal, ${user.name}!`,
+        description: `Welcome to Biral Bari, ${user.name}!`,
       });
     },
     onError: (error: Error) => {
@@ -112,6 +112,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       await apiRequest("POST", "/api/logout");
     },
     onSuccess: () => {
+      // Drop everything, not just the user entry: cached payments, appointments
+      // and admin lists would otherwise survive into the next session in this
+      // tab for the whole gcTime window.
+      queryClient.clear();
       queryClient.setQueryData(["/api/user"], null);
       toast({
         title: "Logged out",

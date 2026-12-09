@@ -1,0 +1,60 @@
+# Render blueprint for the PawPal / Biral Bari API.
+#
+# The web app is deployed separately on Vercel from apps/web; this service is
+# the API only. It no longer serves the SPA or any uploaded files — images live
+# in Cloudinary.
+
+services:
+  - type: web
+    name: pawpal-api
+    runtime: node
+    plan: starter
+    region: singapore # closest Render region to Bangladesh
+    branch: main
+
+    # Root directory is intentionally the repo root, not apps/api: the build
+    # aliases @pawpal/shared to ../../packages/shared, which does not exist if
+    # the build is scoped to the app folder.
+    rootDir: .
+
+    # npm ci, not npm install, so a deploy cannot silently pick up a different
+    # dependency tree than the one CI tested.
+    buildCommand: npm --prefix apps/api ci && npm --prefix apps/api run build
+    startCommand: npm --prefix apps/api run start
+
+    healthCheckPath: /api/health
+
+    envVars:
+      - key: NODE_VERSION
+        value: "24"
+      - key: NODE_ENV
+        value: production
+
+      # The API refuses to boot without these; see apps/api/src/env.ts.
+      - key: DATABASE_URL
+        sync: false
+      - key: SESSION_SECRET
+        generateValue: true
+      - key: CHAT_TICKET_SECRET
+        generateValue: true
+
+      # Comma-separated browser origins allowed to call the API. Must include
+      # the Vercel production domain, and any preview domain you want working.
+      - key: WEB_ORIGIN
+        sync: false
+
+      # Image storage. Uploads fail at boot-check without them.
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+
+      # Reserved for the SSLCommerz integration.
+      - key: SSLCOMMERZ_STORE_ID
+        sync: false
+      - key: SSLCOMMERZ_STORE_PASSWORD
+        sync: false
+      - key: SSLCOMMERZ_SANDBOX
+        value: "true"

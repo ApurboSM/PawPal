@@ -26,7 +26,7 @@ import {
   AccordionTrigger 
 } from "@/components/ui/accordion";
 import { Checkbox } from "@/components/ui/checkbox";
-import { Search } from "lucide-react";
+import { ChevronDown, Search } from "lucide-react";
 import { CardGridSkeleton } from "@/components/skeletons/page-skeletons";
 import { Separator } from "@/components/ui/separator";
 
@@ -39,6 +39,8 @@ export default function PetsPage() {
   
   // Filter states
   const [searchTerm, setSearchTerm] = useState("");
+  // Below lg the filters sit above the results; keep all but search folded away.
+  const [showMoreFilters, setShowMoreFilters] = useState(false);
   const [species, setSpecies] = useState<string>(speciesParam);
   const [ageRange, setAgeRange] = useState<string>("");
   const [gender, setGender] = useState<string>("");
@@ -134,7 +136,7 @@ export default function PetsPage() {
   return (
     <>
       <Helmet>
-        <title>Adopt a Pet - PawPal</title>
+        <title>Adopt a Pet - Biral Bari</title>
         <meta name="description" content="Browse our available pets for adoption. Find dogs, cats, rabbits, birds and more looking for their forever homes." />
       </Helmet>
       
@@ -152,10 +154,10 @@ export default function PetsPage() {
         
         {/* Content Area */}
         <div className="container mx-auto px-4 py-12">
-          <div className="flex flex-col xl:flex-row gap-8">
+          <div className="flex flex-col gap-6 lg:flex-row lg:gap-8">
             {/* Filters Sidebar */}
-            <div className="w-full xl:w-1/4">
-              <Card className="sticky top-24">
+            <div className="w-full lg:w-1/4">
+              <Card className="lg:sticky lg:top-24">
                 <CardHeader>
                   <CardTitle className="text-xl flex justify-between items-center">
                     Filters
@@ -188,7 +190,21 @@ export default function PetsPage() {
                         />
                       </div>
                     </div>
-                    
+
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      className="w-full justify-between lg:hidden"
+                      aria-expanded={showMoreFilters}
+                      aria-controls="more-filters"
+                      onClick={() => setShowMoreFilters((open) => !open)}
+                    >
+                      {showMoreFilters ? "Hide filters" : "More filters"}
+                      <ChevronDown className={`h-4 w-4 transition-transform ${showMoreFilters ? "rotate-180" : ""}`} />
+                    </Button>
+
+                    <div id="more-filters" className={`space-y-6 ${showMoreFilters ? "" : "hidden lg:block"}`}>
                     <Separator />
                     
                     {/* Species filter */}
@@ -322,13 +338,14 @@ export default function PetsPage() {
                         </AccordionContent>
                       </AccordionItem>
                     </Accordion>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
             </div>
             
             {/* Pets Grid */}
-            <div className="w-full xl:w-3/4">
+            <div className="w-full lg:w-3/4">
               {isLoading ? (
                 <CardGridSkeleton cards={6} />
               ) : isError ? (

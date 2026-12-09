@@ -2,15 +2,16 @@ import { Helmet } from "react-helmet-async";
 import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Cookie, SlidersHorizontal, Shield, Mail } from "lucide-react";
+import { ANIRBAN } from "@/lib/anirban";
 
 export default function CookiePolicyPage() {
   return (
     <>
       <Helmet>
-        <title>Cookie Policy - PawPal</title>
+        <title>Cookie Policy - Biral Bari</title>
         <meta
           name="description"
-          content="Learn how PawPal uses cookies and similar technologies to improve functionality and user experience."
+          content="Learn how Biral Bari uses cookies and similar technologies to improve functionality and user experience."
         />
       </Helmet>
    
@@ -20,7 +21,7 @@ export default function CookiePolicyPage() {
           <div className="container mx-auto px-4">
             <h1 className="mb-3 text-3xl font-bold md:text-4xl">Cookie Policy</h1>
             <p className="max-w-3xl text-lg text-white/95">
-              Understand how PawPal uses cookies and similar technologies to improve your experience.
+              Understand how Biral Bari uses cookies and similar technologies to improve your experience.
             </p>
           </div>
         </div>
@@ -44,7 +45,7 @@ export default function CookiePolicyPage() {
                   <CardTitle className="text-lg">Cookie Questions</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm text-neutral-600">
-                  Need more details? Contact <span className="font-medium text-[#4A6FA5]">info@pawpal.com</span>.
+                  Need more details? Call the trust on <span className="font-medium text-[#4A6FA5]">{ANIRBAN.sanctuary.phone}</span>.
                 </CardContent>
               </Card>
             </div>
@@ -67,7 +68,7 @@ export default function CookiePolicyPage() {
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
                     <Shield className="h-5 w-5 text-[#4A6FA5]" />
-                    How PawPal Uses Cookies
+                    How Biral Bari Uses Cookies
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-neutral-700">
@@ -97,7 +98,7 @@ export default function CookiePolicyPage() {
                   </CardTitle>
                 </CardHeader>
                 <CardContent className="text-neutral-700">
-                  For cookie-policy questions, contact <strong>info@pawpal.com</strong>. Last updated: February 16, 2026.
+                  For cookie-policy questions, call <strong>{ANIRBAN.sanctuary.phone}</strong>. Last updated: February 16, 2026.
                 </CardContent>
               </Card>
             </div>

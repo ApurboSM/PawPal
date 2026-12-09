@@ -23,7 +23,7 @@ import {
 } from "@/components/ui/dialog";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
-import { Heart, Calendar, MapPin, CheckCircle, AlertCircle, ArrowLeft, Wallet } from "lucide-react";
+import { Heart, Calendar, MapPin, CheckCircle, AlertCircle, ArrowLeft, Wallet, PawPrint } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { DetailSkeleton } from "@/components/skeletons/page-skeletons";
 import { useMemo, useState } from "react";
@@ -32,6 +32,7 @@ import { useToast } from "@/hooks/use-toast";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { useForm } from "react-hook-form";
 import { Form, FormControl, FormField, FormItem, FormMessage } from "@/components/ui/form";
+import { ANIRBAN } from "@/lib/anirban";
 
 export default function PetDetailPage() {
   const { id } = useParams();
@@ -202,7 +203,7 @@ export default function PetDetailPage() {
   return (
     <>
       <Helmet>
-        <title>{`${pet.name} - ${pet.breed} - PawPal Adoption`}</title>
+        <title>{`${pet.name} - ${pet.breed} - Biral Bari Adoption`}</title>
         <meta name="description" content={`Meet ${pet.name}, a ${formatAge(pet.age)} old ${pet.breed} looking for a loving home. ${pet.description.substring(0, 120)}...`} />
       </Helmet>
       
@@ -239,11 +240,14 @@ export default function PetDetailPage() {
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
             {/* Pet Image */}
             <div className="lg:col-span-2">
-              <Card className="overflow-hidden mb-8">
-                <img 
-                  src={pet.imageUrl} 
-                  alt={`${pet.name} - ${pet.breed}`} 
-                  className="w-full h-[400px] object-cover"
+              <Card className="relative mb-8 overflow-hidden bg-primary/10">
+                {/* Shown if the photo is missing (pre-Cloudinary /uploads files are gone). */}
+                <PawPrint className="absolute left-1/2 top-1/2 h-16 w-16 -translate-x-1/2 -translate-y-1/2 text-primary/30" aria-hidden="true" />
+                <img
+                  src={pet.imageUrl}
+                  alt={`${pet.name} - ${pet.breed}`}
+                  onError={(e) => { e.currentTarget.style.visibility = "hidden"; }}
+                  className="relative h-72 w-full object-cover sm:h-[400px]"
                 />
               </Card>
               
@@ -369,7 +373,7 @@ export default function PetDetailPage() {
                     Take the next step in your adoption journey.
                   </CardDescription>
                 </CardHeader>
-                <CardContent className="space-y-4">
+                <CardContent className="flex flex-col gap-3">
                   <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                     <DialogTrigger asChild>
                       <Button 
@@ -435,17 +439,13 @@ export default function PetDetailPage() {
                   
                   {/* Money changes hands off-platform, so this is a hand-off to
                       the reporting form rather than a checkout. */}
-                  <Link
-                    href={`/payments/new?purpose=${
-                      pet.listingType === "sell" ? "pet_purchase" : "adoption_fee"
-                    }&petId=${pet.id}`}
-                  >
+                  <Link href={`/payments/new?purpose=adoption_fee&petId=${pet.id}`}>
                     <Button
                       className="w-full bg-[#FF6B98] text-white shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#e85c87]"
                       size="lg"
                     >
                       <Wallet className="mr-2 h-4 w-4" />
-                      {pet.listingType === "sell" ? `Pay for ${pet.name}` : "Pay the adoption fee"}
+                      Pay the adoption fee
                     </Button>
                   </Link>
 
@@ -473,7 +473,7 @@ export default function PetDetailPage() {
                 </CardContent>
                 <CardFooter className="text-sm text-neutral-500 bg-neutral-50 rounded-b-lg p-4">
                   <p>
-                    Questions about {pet.name}? Contact us at <span className="text-[#4A6FA5]">info@pawpal.com</span> or call <span className="text-[#4A6FA5]">(123) 456-7890</span>.
+                    Questions about {pet.name}? Call us on <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-[#4A6FA5] hover:underline">{ANIRBAN.sanctuary.phone}</a>.
                   </p>
                 </CardFooter>
               </Card>

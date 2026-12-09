@@ -104,7 +104,7 @@ export function PaymentInstructions({ method }: { method: PaymentMethodConfig })
 
         <p className="mt-4 flex items-start gap-2 rounded-lg bg-white/70 p-3 text-xs text-neutral-600">
           <ShieldCheck className="mt-0.5 h-4 w-4 shrink-0 text-[#4A6FA5]" />
-          PawPal never asks for your PIN, OTP or password. We only need the
+          Biral Bari never asks for your PIN, OTP or password. We only need the
           transaction ID printed on your own confirmation message.
         </p>
       </div>

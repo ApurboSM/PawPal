@@ -1,4 +1,8 @@
-import { pgTable, text, serial, integer, boolean, timestamp, pgEnum, jsonb } from "drizzle-orm/pg-core";
+import {
+  pgTable, text, serial, integer, bigint, boolean, timestamp, pgEnum, jsonb,
+  index, uniqueIndex,
+} from "drizzle-orm/pg-core";
+import { sql } from "drizzle-orm";
 import { createInsertSchema } from "drizzle-zod";
 import { z } from "zod";
 
@@ -89,6 +93,9 @@ export const pets = pgTable("pets", {
 
 export const insertPetSchema = createInsertSchema(pets, {
   goodWith: goodWithSchema,
+  // Pets are only listed for adoption now. "sell" stays a valid stored value so
+  // old rows still read, but no create or update can set it any more.
+  listingType: z.literal("adopt").optional(),
 }).pick({
   ownerId: true,
   name: true,
@@ -228,38 +235,124 @@ export const paymentPurposeValues = [
 ] as const;
 export const paymentStatusValues = ["pending", "verified", "rejected"] as const;
 
+/** Currencies the API accepts. `currency` used to be unconstrained free text. */
+export const paymentCurrencyValues = ["BDT"] as const;
+
+/**
+ * How the amount on a payment row was established.
+ *
+ * "reported" is the current manual flow: the customer states what they sent and
+ * an admin reconciles it against the bank statement. A gateway payment must
+ * never be "reported" - its amount has to come from a server-side figure, or a
+ * client can pay 1 BDT for anything.
+ */
+export const paymentAmountSourceValues = ["reported", "server"] as const;
+
 export type PaymentMethod = (typeof paymentMethodValues)[number];
 export type PaymentPurpose = (typeof paymentPurposeValues)[number];
 export type PaymentStatus = (typeof paymentStatusValues)[number];
 
-export const payments = pgTable("payments", {
-  id: serial("id").primaryKey(),
-  userId: integer("user_id").notNull(),
-  method: text("method").notNull(), // bkash, rocket, nagad, upay, bank
-  purpose: text("purpose").notNull(), // pet_purchase, adoption_fee, ...
-  petId: integer("pet_id"),
-  appointmentId: integer("appointment_id"),
-  // Kept as text for the same reason coordinates are: it is a reported figure,
-  // not something the app does arithmetic on.
-  amount: text("amount").notNull(),
-  currency: text("currency").notNull().default("BDT"),
-  // Which of our accounts the money was sent to, captured at submit time so a
-  // later config change cannot rewrite history.
-  receiverAccount: text("receiver_account"),
-  senderName: text("sender_name").notNull(),
-  senderAccount: text("sender_account").notNull(), // wallet number or bank account
-  transactionId: text("transaction_id").notNull(), // TrxID / bank reference
-  bankName: text("bank_name"),
-  branchName: text("branch_name"),
-  paidAt: timestamp("paid_at").notNull(),
-  note: text("note"),
-  proofUrl: text("proof_url"), // uploaded screenshot / deposit slip
-  status: text("status").notNull().default("pending"),
-  adminNote: text("admin_note"),
-  reviewedBy: integer("reviewed_by"),
-  reviewedAt: timestamp("reviewed_at"),
-  createdAt: timestamp("created_at").defaultNow(),
-});
+export const payments = pgTable(
+  "payments",
+  {
+    id: serial("id").primaryKey(),
+    userId: integer("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "restrict" }),
+    method: text("method").notNull(), // bkash, rocket, nagad, upay, bank
+    purpose: text("purpose").notNull(), // pet_purchase, adoption_fee, ...
+    petId: integer("pet_id").references(() => pets.id, { onDelete: "set null" }),
+    appointmentId: integer("appointment_id").references(() => appointments.id, {
+      onDelete: "set null",
+    }),
+    // Money is an integer count of the smallest unit (poisha), never text or a
+    // float. As text, "1500.00" and "1500" were different values, sorting was
+    // lexicographic so "9" sorted above "1000", and any total needed a runtime
+    // CAST that a single malformed row would break. A gateway settles exact
+    // integers, so this has to be right before SSLCommerz lands.
+    amountMinor: bigint("amount_minor", { mode: "number" }).notNull(),
+    currency: text("currency").notNull().default("BDT"),
+    // Whether the figure is the customer's claim or one the server computed.
+    amountSource: text("amount_source").notNull().default("reported"),
+    // Which of our accounts the money was sent to, captured at submit time so a
+    // later config change cannot rewrite history. Derived server-side from
+    // `method`; it used to be accepted from the request body.
+    receiverAccount: text("receiver_account"),
+    senderName: text("sender_name").notNull(),
+    senderAccount: text("sender_account").notNull(), // wallet number or bank account
+    transactionId: text("transaction_id").notNull(), // TrxID / bank reference
+    bankName: text("bank_name"),
+    branchName: text("branch_name"),
+    paidAt: timestamp("paid_at").notNull(),
+    note: text("note"),
+    proofUrl: text("proof_url"), // uploaded receipt, stored privately in Cloudinary
+    status: text("status").notNull().default("pending"),
+    adminNote: text("admin_note"),
+    reviewedBy: integer("reviewed_by").references(() => users.id, { onDelete: "set null" }),
+    reviewedAt: timestamp("reviewed_at"),
+    // Soft delete. A verified payment used to be hard-deletable by an admin with
+    // no trace, which also silently freed its transaction id for resubmission.
+    deletedAt: timestamp("deleted_at"),
+    createdAt: timestamp("created_at").defaultNow(),
+  },
+  (table) => [
+    // The real duplicate-claim protection. This existed only inside the
+    // imperative migrate.ts, so `drizzle-kit push` saw it as extraneous and
+    // could drop the one guard against double-submitted transaction ids.
+    // Declaring it here keeps the schema and the database in step.
+    uniqueIndex("payments_method_transaction_id_key").on(
+      table.method,
+      sql`lower(${table.transactionId})`,
+    ),
+    index("payments_user_id_idx").on(table.userId),
+    index("payments_status_idx").on(table.status),
+    index("payments_created_at_idx").on(table.createdAt),
+  ],
+);
+
+/**
+ * Append-only history for every payment.
+ *
+ * Review state used to be overwritten in place, so a row flipped
+ * pending -> verified -> rejected -> verified kept only the last reviewer and
+ * note. For money an auditor may later ask about, and for gateway callbacks
+ * that must be replay-checked, the sequence is the record.
+ */
+export const paymentEvents = pgTable(
+  "payment_events",
+  {
+    id: serial("id").primaryKey(),
+    paymentId: integer("payment_id")
+      .notNull()
+      .references(() => payments.id, { onDelete: "cascade" }),
+    // created, status_changed, withdrawn, gateway_callback, ...
+    eventType: text("event_type").notNull(),
+    fromStatus: text("from_status"),
+    toStatus: text("to_status"),
+    // Null for events the system raised rather than a person.
+    actorUserId: integer("actor_user_id").references(() => users.id, { onDelete: "set null" }),
+    actorIp: text("actor_ip"),
+    note: text("note"),
+    // Raw gateway payload and the result of verifying its signature. Keeping the
+    // unparsed body is what makes a disputed settlement investigable later.
+    payload: jsonb("payload").$type<Record<string, unknown>>(),
+    signatureVerified: boolean("signature_verified"),
+    createdAt: timestamp("created_at").notNull().defaultNow(),
+  },
+  (table) => [index("payment_events_payment_id_idx").on(table.paymentId)],
+);
+
+export type PaymentEvent = typeof paymentEvents.$inferSelect;
+export type InsertPaymentEvent = typeof paymentEvents.$inferInsert;
+
+/** Valid status transitions. Anything else is rejected before it reaches the DB. */
+export const paymentStatusTransitions: Record<PaymentStatus, readonly PaymentStatus[]> = {
+  pending: ["verified", "rejected"],
+  // Reversible by an admin who made a mistake, but every flip is appended to
+  // payment_events rather than overwriting the previous reviewer.
+  verified: ["rejected"],
+  rejected: ["verified"],
+};
 
 export const insertPaymentSchema = createInsertSchema(payments).pick({
   userId: true,
@@ -267,8 +360,9 @@ export const insertPaymentSchema = createInsertSchema(payments).pick({
   purpose: true,
   petId: true,
   appointmentId: true,
-  amount: true,
+  amountMinor: true,
   currency: true,
+  amountSource: true,
   receiverAccount: true,
   senderName: true,
   senderAccount: true,
@@ -292,8 +386,10 @@ export const submitPaymentSchema = z
       .trim()
       .regex(/^\d+(\.\d{1,2})?$/, "Enter the amount you sent, e.g. 1500 or 1500.50")
       .refine((value) => Number(value) > 0, "Amount must be more than 0"),
-    currency: z.string().trim().default("BDT"),
-    receiverAccount: z.string().trim().optional(),
+    currency: z.enum(paymentCurrencyValues).default("BDT"),
+    // receiverAccount is deliberately absent: it is derived from `method` on the
+    // server. Accepting it let a crafted request record a receiving account the
+    // trust does not own, on the one field meant to be the historical anchor.
     senderName: z.string().trim().min(2, "Enter the name on the sending account"),
     senderAccount: z
       .string()
@@ -307,12 +403,43 @@ export const submitPaymentSchema = z
     branchName: z.string().trim().optional(),
     paidAt: z.coerce.date(),
     note: z.string().trim().max(500).optional(),
-    proofUrl: z.string().trim().optional(),
+    // Rendered into an <img src> and an admin-clicked <a href>, so it must be a
+    // URL we issued. Free text here allowed javascript: and attacker-hosted
+    // links on a page an admin trusts.
+    proofUrl: z
+      .string()
+      .trim()
+      .url("Receipt URL is not valid")
+      .refine(
+        (value) => value.startsWith("https://res.cloudinary.com/"),
+        "Receipt must be an uploaded file",
+      )
+      .optional(),
   })
   .refine((value) => value.method !== "bank" || Boolean(value.bankName), {
     message: "Bank name is required for bank transfers",
     path: ["bankName"],
   });
+
+/**
+ * "1500" / "1500.5" / "1500.50" -> 150050 poisha.
+ *
+ * Done on the string rather than via Number(x) * 100, which is not exact for
+ * every two-decimal value (0.1 * 100 is 10.000000000000002). Money must not
+ * depend on rounding luck.
+ */
+export function toMinorUnits(amount: string): number {
+  const [whole, fraction = ""] = amount.trim().split(".");
+  const padded = (fraction + "00").slice(0, 2);
+  return Number(whole) * 100 + Number(padded);
+}
+
+/** 150050 -> "1500.50", for display. */
+export function fromMinorUnits(amountMinor: number): string {
+  const sign = amountMinor < 0 ? "-" : "";
+  const abs = Math.abs(amountMinor);
+  return `${sign}${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
+}
 
 export type InsertPayment = z.infer<typeof insertPaymentSchema>;
 export type SubmitPayment = z.infer<typeof submitPaymentSchema>;

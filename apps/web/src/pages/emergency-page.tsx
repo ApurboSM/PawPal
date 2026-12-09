@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { Helmet } from "react-helmet-async";
 import { useQuery, useMutation } from "@tanstack/react-query";
 import { Link, useLocation } from "wouter";
@@ -50,6 +50,8 @@ import {
   DialogTrigger
 } from "@/components/ui/dialog";
 import { cn } from "@/lib/utils";
+import { googleDirectionsUrl } from "@/lib/maps";
+import { ANIRBAN } from "@/lib/anirban";
 
 interface EmergencyContact {
   id: number;
@@ -57,8 +59,13 @@ interface EmergencyContact {
   phone: string;
   address: string;
   hours: string;
+  /** Open around the clock — what someone with an emergency needs first. */
   emergency: boolean;
-  distance?: number; // optional for filtering
+  /** Straight-line km from Biral Bari, computed from the coordinates below. */
+  distance: number;
+  lat: number;
+  lng: number;
+  website?: string;
 }
 
 interface FirstAidTip {
@@ -98,53 +105,82 @@ interface PetMedicalRecord {
   createdAt: string;
 }
 
-// Mock data - in a real app, this would come from the database
+// Real clinics near Biral Bari (Bashundhara R/A), from their Google Maps
+// listings in Nov 2026: name, address, phone, hours and coordinates as listed
+// there. Distances are straight-line from the sanctuary, not driving.
+// Listings change — re-check a clinic before relying on it.
 const emergencyContacts: EmergencyContact[] = [
   {
     id: 1,
-    name: "PawPal Emergency Veterinary Hospital",
-    phone: "(555) 123-4567",
-    address: "789 Emergency Dr., New York, NY 10001",
-    hours: "24/7 Emergency Care",
+    name: "Gulshan Pet Clinic",
+    phone: "01715-078434",
+    address: "House 8, ABM Tower, Road 113/A, Gulshan, Dhaka 1212",
+    hours: "Open 24 hours",
     emergency: true,
-    distance: 2.3
+    distance: 5.1,
+    lat: 23.789581,
+    lng: 90.4194546,
+    website: "http://gulshanpetclinic.com/",
   },
   {
     id: 2,
-    name: "Central Animal Hospital",
-    phone: "(555) 456-7890",
-    address: "456 Pet Care Ave., New York, NY 10002",
-    hours: "Mon-Sun: 8AM-10PM, Emergency: 24/7",
+    name: "Bangladesh Animal Care Center (BACC)",
+    phone: "01770-476749",
+    address: "House 24, Road 36, Gulshan, Dhaka 1212",
+    hours: "Open 24 hours · Emergency veterinary service",
     emergency: true,
-    distance: 3.8
+    distance: 5.6,
+    lat: 23.7877268,
+    lng: 90.4152538,
+    website: "http://www.baccvethospital.com/",
   },
   {
     id: 3,
-    name: "Sunset Pet Clinic",
-    phone: "(555) 987-6543",
-    address: "123 Healing St., New York, NY 10003",
-    hours: "Mon-Fri: 9AM-7PM, Sat: 10AM-4PM",
-    emergency: false,
-    distance: 1.4
+    name: "Bala G Pet Clinic",
+    phone: "01881-227204",
+    address: "DIT Project, House 29, Road 6, Badda, Dhaka 1212",
+    hours: "Open 24 hours · Emergency veterinary service",
+    emergency: true,
+    distance: 6.1,
+    lat: 23.7749689,
+    lng: 90.4277974,
   },
   {
     id: 4,
-    name: "Paws & Claws Veterinary Center",
-    phone: "(555) 321-7654",
-    address: "567 Health Blvd., New York, NY 10004",
-    hours: "Mon-Sat: 8AM-8PM, Emergency: Sat-Sun",
-    emergency: true,
-    distance: 5.2
+    name: "KittyPups",
+    phone: "01767-675206",
+    address: "Bashundhara Main Road, Ground Floor, Dhaka 1229",
+    hours: "Sat–Thu 10 AM–10 PM · Fri 10 AM–12:30 PM, 2–10 PM",
+    emergency: false,
+    distance: 3.1,
+    lat: 23.8120579,
+    lng: 90.4241987,
+    website: "http://www.kittypupsbd.com/",
   },
   {
     id: 5,
-    name: "Furry Friends Animal Hospital",
-    phone: "(555) 234-5678",
-    address: "890 Veterinary Lane, New York, NY 10005",
-    hours: "Mon-Sun: 7AM-9PM",
+    name: "Pet's Doctor & Care",
+    phone: "01914-528629",
+    address: "Bashundhara Road, Dhaka 1229",
+    hours: "Every day 10 AM–10 PM",
     emergency: false,
-    distance: 4.1
-  }
+    distance: 3.3,
+    lat: 23.8118478,
+    lng: 90.4227222,
+    website: "https://www.facebook.com/Petdoctorscare",
+  },
+  {
+    id: 6,
+    name: "AniMedCare",
+    phone: "01894-947411",
+    address: "House 03, Floor 01, Road 08, Baridhara J Block, Dhaka 1212",
+    hours: "Every day 9 AM–9 PM",
+    emergency: false,
+    distance: 3.9,
+    lat: 23.8015255,
+    lng: 90.423386,
+    website: "https://animedcare.com/",
+  },
 ];
 
 const firstAidTips: FirstAidTip[] = [
@@ -301,7 +337,42 @@ const firstAidTips: FirstAidTip[] = [
   }
 ];
 
+const TAB_IDS = ["first-aid", "emergency-contacts", "my-emergency-info"];
+
+/** Closest clinic that is open around the clock — the hotline card's number. */
+const NEAREST_24H = emergencyContacts
+  .filter((contact) => contact.emergency)
+  .sort((a, b) => a.distance - b.distance)[0];
+
+/**
+ * The tabs follow the URL hash, so "#emergency-contacts" links (the hero
+ * button, the hotline card) actually open the clinic list instead of
+ * scrolling to a tab that is still hidden.
+ */
+function useHashTab(fallback: string) {
+  const fromHash = () => {
+    const hash = window.location.hash.slice(1);
+    return TAB_IDS.includes(hash) ? hash : null;
+  };
+  const [tab, setTab] = useState(() => fromHash() ?? fallback);
+
+  useEffect(() => {
+    const onHashChange = () => {
+      const next = fromHash();
+      if (!next) return;
+      setTab(next);
+      // The panel only exists once its tab is active; scroll after it renders.
+      requestAnimationFrame(() => document.getElementById(next)?.scrollIntoView({ block: "start" }));
+    };
+    window.addEventListener("hashchange", onHashChange);
+    return () => window.removeEventListener("hashchange", onHashChange);
+  }, []);
+
+  return [tab, setTab] as const;
+}
+
 export default function EmergencyPage() {
+  const [activeTab, setActiveTab] = useHashTab("first-aid");
   const { user } = useAuth();
   const { toast } = useToast();
   const [searchTerm, setSearchTerm] = useState("");
@@ -490,14 +561,15 @@ export default function EmergencyPage() {
   });
 
   // Filter emergency contacts based on emergency status
+  // 24-hour clinics first (it is an emergency page), nearest first within each.
   const filteredContacts = emergencyContacts
     .filter(contact => !filterEmergencyOnly || contact.emergency)
-    .sort((a, b) => (a.distance || 0) - (b.distance || 0));
+    .sort((a, b) => Number(b.emergency) - Number(a.emergency) || a.distance - b.distance);
 
   return (
     <div className="min-h-screen bg-background">
       <Helmet>
-        <title>Pet Emergency Care | PawPal</title>
+        <title>Pet Emergency Care | Biral Bari</title>
         <meta 
           name="description" 
           content="Emergency pet care guidance, first aid instructions, and veterinary contact information for your pet's urgent health needs."
@@ -551,30 +623,28 @@ export default function EmergencyPage() {
             <div className="bg-white p-6 rounded-2xl shadow-lg max-w-md w-full">
               <h3 className="text-xl font-bold text-red-600 mb-4 flex items-center">
                 <AlertTriangle className="mr-2 h-5 w-5" />
-                Emergency Hotline
+                Call a 24-hour vet now
               </h3>
               <p className="text-muted-foreground mb-4">
-                Our team is available 24/7 for emergency pet care guidance and support.
+                The nearest round-the-clock animal hospital to {ANIRBAN.sanctuaryName}:
               </p>
-              <div className="bg-red-50 p-4 rounded-xl mb-4">
-                <p className="text-2xl font-bold text-red-600">(555) 123-4567</p>
-                <p className="text-sm text-muted-foreground">Available 24/7</p>
-              </div>
-              <div className="flex flex-col gap-2">
-                <Button variant="outline" className="border-red-200 hover:bg-red-50 flex justify-start">
-                  <span className="bg-red-100 p-1.5 rounded-md mr-3">
+              <a
+                href={`tel:+880${NEAREST_24H.phone.replace(/\D/g, "").replace(/^0/, "")}`}
+                className="mb-4 block rounded-xl bg-red-50 p-4 transition hover:bg-red-100"
+              >
+                <p className="text-2xl font-bold text-red-600">{NEAREST_24H.phone}</p>
+                <p className="text-sm text-muted-foreground">
+                  {NEAREST_24H.name} · {NEAREST_24H.hours}
+                </p>
+              </a>
+              <a href="#emergency-contacts">
+                <Button variant="outline" className="flex h-auto w-full justify-start whitespace-normal border-red-200 py-2.5 hover:bg-red-50">
+                  <span className="mr-3 shrink-0 rounded-md bg-red-100 p-1.5">
                     <MapPin className="h-4 w-4 text-red-600" />
                   </span>
-                  <span className="text-sm text-left">Find nearest emergency vet</span>
+                  <span className="text-sm text-left">See all nearby vets and 24-hour clinics</span>
                 </Button>
-                
-                <Button variant="outline" className="border-red-200 hover:bg-red-50 flex justify-start">
-                  <span className="bg-red-100 p-1.5 rounded-md mr-3">
-                    <HeartPulse className="h-4 w-4 text-red-600" />
-                  </span>
-                  <span className="text-sm text-left">Video chat with a vet now</span>
-                </Button>
-              </div>
+              </a>
             </div>
           </div>
         </div>
@@ -670,7 +740,7 @@ export default function EmergencyPage() {
 
       {/* Main Content */}
       <div className="container mx-auto px-4 py-12">
-        <Tabs defaultValue="first-aid" className="w-full">
+        <Tabs value={activeTab} onValueChange={setActiveTab} className="w-full">
           <TabsList className="mb-8 grid h-auto w-full grid-cols-1 items-stretch gap-2 rounded-md bg-muted p-1 sm:grid-cols-3 sm:gap-1">
             <TabsTrigger value="first-aid" className="flex h-[35px] w-full items-center justify-center px-3 py-0 text-sm sm:text-base">
               <HeartPulse className="h-5 w-5 mr-2 hidden sm:inline-block" />
@@ -900,12 +970,10 @@ export default function EmergencyPage() {
                                 24/7 Emergency
                               </span>
                             )}
-                            {contact.distance && (
-                              <span className="inline-flex items-center bg-muted text-xs px-2.5 py-1 rounded-full">
-                                <MapPin className="h-3 w-3 mr-1" />
-                                {contact.distance} miles away
-                              </span>
-                            )}
+                            <span className="inline-flex items-center bg-muted text-xs px-2.5 py-1 rounded-full">
+                              <MapPin className="h-3 w-3 mr-1" />
+                              {contact.distance} km from Biral Bari
+                            </span>
                           </div>
                           
                           <h3 className="text-xl font-bold text-foreground mb-2">{contact.name}</h3>
@@ -922,8 +990,8 @@ export default function EmergencyPage() {
                         </div>
                         
                         <div className="p-6 md:w-2/5 bg-white flex flex-col justify-center">
-                          <a 
-                            href={`tel:${contact.phone.replace(/\D/g,'')}`}
+                          <a
+                            href={`tel:+880${contact.phone.replace(/\D/g, '').replace(/^0/, '')}`}
                             className={cn(
                               "w-full inline-flex items-center justify-center rounded-lg px-6 py-3 mb-3 font-medium",
                               contact.emergency 
@@ -935,15 +1003,25 @@ export default function EmergencyPage() {
                             {contact.phone}
                           </a>
                           
-                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                            <Button variant="outline" className="text-sm">
-                              <MapPin className="h-4 w-4 mr-2" />
-                              Directions
+                          <div className={cn("grid grid-cols-1 gap-3", contact.website && "sm:grid-cols-2")}>
+                            <Button asChild variant="outline" className="text-sm">
+                              <a
+                                href={googleDirectionsUrl({ lat: contact.lat, lng: contact.lng })}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                              >
+                                <MapPin className="h-4 w-4 mr-2" />
+                                Directions
+                              </a>
                             </Button>
-                            <Button variant="outline" className="text-sm">
-                              <ExternalLink className="h-4 w-4 mr-2" />
-                              Website
-                            </Button>
+                            {contact.website && (
+                              <Button asChild variant="outline" className="text-sm">
+                                <a href={contact.website} target="_blank" rel="noopener noreferrer">
+                                  <ExternalLink className="h-4 w-4 mr-2" />
+                                  Website
+                                </a>
+                              </Button>
+                            )}
                           </div>
                         </div>
                       </div>
@@ -1010,7 +1088,7 @@ export default function EmergencyPage() {
                                 <label htmlFor="phone" className="block text-sm font-medium mb-1">Phone Number *</label>
                                 <Input
                                   id="phone"
-                                  placeholder="(555) 123-4567"
+                                  placeholder="01XXXXXXXXX"
                                   value={newContact.phone}
                                   onChange={(e) => setNewContact((p) => ({ ...p, phone: e.target.value }))}
                                 />

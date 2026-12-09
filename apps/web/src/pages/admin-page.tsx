@@ -82,13 +82,14 @@ import {
 import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListRowsSkeleton } from "@/components/skeletons/page-skeletons";
+import { numberFromInput } from "@/lib/form-schemas";
 
 // Pet form schema
 const petFormSchema = z.object({
   name: z.string().min(1, "Name is required"),
   species: z.string().min(1, "Species is required"),
   breed: z.string().min(1, "Breed is required"),
-  age: z.coerce.number().min(0, "Age must be a positive number"),
+  age: numberFromInput(z.number().min(0, "Age must be a positive number")),
   gender: z.string().min(1, "Gender is required"),
   size: z.string().min(1, "Size is required"),
   description: z.string().min(10, "Description must be at least 10 characters"),
@@ -112,7 +113,8 @@ const resourceFormSchema = z.object({
   imageUrl: z.string().url("Please enter a valid URL for the image"),
 });
 
-type PetFormValues = z.infer<typeof petFormSchema>;
+type PetFormInput = z.input<typeof petFormSchema>;
+type PetFormValues = z.output<typeof petFormSchema>;
 type ResourceFormValues = z.infer<typeof resourceFormSchema>;
 
 export default function AdminPage() {
@@ -155,7 +157,7 @@ export default function AdminPage() {
   });
 
   // Pet form
-  const petForm = useForm<PetFormValues>({
+  const petForm = useForm<PetFormInput, unknown, PetFormValues>({
     resolver: zodResolver(petFormSchema),
     defaultValues: {
       name: "",
@@ -512,8 +514,8 @@ export default function AdminPage() {
   return (
     <>
       <Helmet>
-        <title>Admin Dashboard - PawPal</title>
-        <meta name="description" content="Admin dashboard for managing pets, applications, resources, and more on the PawPal pet adoption platform." />
+        <title>Admin Dashboard - Biral Bari</title>
+        <meta name="description" content="Admin dashboard for managing pets, applications, resources, and more on the Biral Bari pet adoption platform." />
       </Helmet>
       
       

@@ -1,7 +1,7 @@
 import "./env";
-import { randomBytes, scrypt, timingSafeEqual } from "crypto";
-import { promisify } from "util";
+import { timingSafeEqual } from "crypto";
 import { db, hasDatabaseUrl, pool } from "./db";
+import { hashPassword } from "./password";
 import {
   users,
   pets,
@@ -13,15 +13,23 @@ import {
   appointments,
 } from "@pawpal/shared/schema";
 
-const scryptAsync = promisify(scrypt);
-
-async function hashPassword(password: string) {
-  const salt = randomBytes(16).toString("hex");
-  const buf = (await scryptAsync(password, salt, 64)) as Buffer;
-  return `${buf.toString("hex")}.${salt}`;
+/**
+ * Demo fixtures. These accounts have a published password, so this refuses to
+ * touch a production database. The npm script used to be hardcoded to
+ * NODE_ENV=production, which pointed it at whatever DATABASE_URL was in the
+ * shell and documented it in the README as a normal setup step.
+ */
+function assertNotProduction() {
+  if (process.env.NODE_ENV === "production" && process.env.SEED_DEMO_DATA !== "true") {
+    throw new Error(
+      "Refusing to seed demo data in production. These accounts share a known " +
+        "password. Set SEED_DEMO_DATA=true only if you genuinely mean to.",
+    );
+  }
 }
 
 async function ensureDbReady() {
+  assertNotProduction();
   if (!hasDatabaseUrl || !db || !pool) {
     throw new Error("DATABASE_URL is not set. Create apps/api/.env and set DATABASE_URL before seeding.");
   }

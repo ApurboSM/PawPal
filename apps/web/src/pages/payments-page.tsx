@@ -9,11 +9,11 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { ListRowsSkeleton } from "@/components/skeletons/page-skeletons";
 import {
-  PAYMENT_METHODS,
+  AVAILABLE_PAYMENT_METHODS,
   PAYMENT_PURPOSE_LABELS,
   PAYMENT_STATUS_META,
   findPaymentMethod,
-  formatAmount,
+  formatAmountMinor,
 } from "@/lib/payment-methods";
 
 function StatusBadge({ status }: { status: string }) {
@@ -26,17 +26,17 @@ function StatusBadge({ status }: { status: string }) {
 }
 
 export default function PaymentsPage() {
-  const { data: payments, isLoading } = useQuery<Payment[]>({
+  const { data: payments, isLoading, isError, refetch } = useQuery<Payment[]>({
     queryKey: ["/api/payments"],
   });
 
   return (
     <>
       <Helmet>
-        <title>My Payments - PawPal</title>
+        <title>My Payments - Biral Bari</title>
         <meta
           name="description"
-          content="Track the payments you have reported to PawPal and submit a new bKash, Rocket, Nagad, Upay or bank transfer."
+          content="Track the payments you have reported to Biral Bari and submit a new bKash, Nagad or bank transfer."
         />
       </Helmet>
 
@@ -68,7 +68,7 @@ export default function PaymentsPage() {
             </CardHeader>
             <CardContent>
               <div className="flex flex-wrap gap-3">
-                {PAYMENT_METHODS.map((method, index) => (
+                {AVAILABLE_PAYMENT_METHODS.map((method, index) => (
                   <motion.div
                     key={method.id}
                     initial={{ opacity: 0, y: 10 }}
@@ -97,6 +97,13 @@ export default function PaymentsPage() {
             <CardContent>
               {isLoading ? (
                 <ListRowsSkeleton rows={3} />
+              ) : isError ? (
+                // Not "No payments yet": that would tell someone their payment vanished.
+                <div className="py-12 text-center" role="alert">
+                  <h3 className="mb-2 text-xl font-semibold">Couldn't load your payments</h3>
+                  <p className="mb-6 text-neutral-600">Your payments are safe. Please try again in a moment.</p>
+                  <Button variant="outline" onClick={() => refetch()}>Try again</Button>
+                </div>
               ) : payments && payments.length > 0 ? (
                 <ul className="space-y-3">
                   {payments.map((payment, index) => {
@@ -126,7 +133,7 @@ export default function PaymentsPage() {
 
                             <div className="min-w-[140px] flex-1">
                               <p className="font-semibold">
-                                {formatAmount(payment.amount, payment.currency)}
+                                {formatAmountMinor(payment.amountMinor, payment.currency)}
                                 <span className="ml-2 text-sm font-normal text-neutral-500">
                                   via {method?.name ?? payment.method}
                                 </span>

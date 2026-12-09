@@ -1,88 +1,17 @@
 import "./env";
-import express, { type Request, Response, NextFunction } from "express";
-import path from "path";
-import fs from "fs";
-import compression from "compression";
-import { registerRoutes } from "./routes";
+import { createApp } from "./app";
+import { env } from "./env";
 import { log } from "./logger";
 
-const app = express();
-app.use(compression());
-app.use(express.json());
-app.use(express.urlencoded({ extended: false }));
-
-// Serve uploaded files (pet images, etc.)
-const uploadDir = path.resolve(process.cwd(), "uploads");
-fs.mkdirSync(uploadDir, { recursive: true });
-app.use(
-  "/uploads",
-  express.static(uploadDir, {
-    // Files are written with unique names, so it's safe to cache aggressively.
-    maxAge: "30d",
-    immutable: true,
-    etag: true,
-  }),
-);
-
-function summarizeForLog(body: unknown) {
-  if (body == null) return body;
-  if (Array.isArray(body)) return { type: "array", length: body.length };
-  if (typeof body === "object") {
-    const obj = body as Record<string, unknown>;
-    const keys = Object.keys(obj);
-    return {
-      type: "object",
-      keys: keys.slice(0, 10),
-      ...(typeof obj.message === "string" ? { message: obj.message } : {}),
-    };
-  }
-  return body;
-}
-
-app.use((req, res, next) => {
-  const start = Date.now();
-  const path = req.path;
-  let capturedJsonResponse: Record<string, any> | undefined = undefined;
-
-  const originalResJson = res.json;
-  res.json = function (bodyJson, ...args) {
-    capturedJsonResponse = bodyJson;
-    return originalResJson.apply(res, [bodyJson, ...args]);
-  };
-
-  res.on("finish", () => {
-    const duration = Date.now() - start;
-    if (path.startsWith("/api")) {
-      let logLine = `${req.method} ${path} ${res.statusCode} in ${duration}ms`;
-      if (capturedJsonResponse) {
-        // Avoid expensive JSON.stringify on large payloads (e.g. pets lists).
-        logLine += ` :: ${JSON.stringify(summarizeForLog(capturedJsonResponse))}`;
-      }
-
-      if (logLine.length > 80) {
-        logLine = logLine.slice(0, 79) + "…";
-      }
-
-      log(logLine);
-    }
-  });
-
-  next();
-});
-
 (async () => {
-  const server = await registerRoutes(app);
+  const { server } = await createApp();
 
-  app.use((err: any, _req: Request, res: Response, _next: NextFunction) => {
-    const status = err.status || err.statusCode || 500;
-    const message = err.message || "Internal Server Error";
-
-    res.status(status).json({ message });
-    throw err;
+  server.listen(env.PORT, () => {
+    log(`serving on port ${env.PORT}`);
   });
-
-  const port = Number(process.env.PORT ?? 5000);
-  server.listen(port, () => {
-    log(`serving on port ${port}`);
-  });
-})();
+})().catch((error: unknown) => {
+  // A failure here means the app never bound a port. Exiting non-zero lets the
+  // host restart or mark the deploy failed, instead of leaving a dead process.
+  console.error("Failed to start:", error);
+  process.exit(1);
+});

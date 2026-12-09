@@ -4,10 +4,14 @@ dist
 server/public
 vite.config.ts.*
 *.tar.gz
-package-lock.json
-apps/**/package-lock.json
 .env
 .env.local
 .env.development.local
 .env.test.local
 .env.production.local
+.claude/
+
+# Locally uploaded files. Production stores uploads in Cloudinary; this
+# directory only ever holds a developer's own test images.
+apps/api/uploads/*
+!apps/api/uploads/.gitkeep

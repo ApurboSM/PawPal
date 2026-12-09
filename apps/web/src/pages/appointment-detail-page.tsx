@@ -77,7 +77,7 @@ export default function AppointmentDetailPage() {
   return (
     <>
       <Helmet>
-        <title>Appointment Details - PawPal</title>
+        <title>Appointment Details - Biral Bari</title>
         <meta name="description" content="View complete appointment details and related pet information." />
       </Helmet>
 
