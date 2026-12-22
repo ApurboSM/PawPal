@@ -259,8 +259,9 @@ export function ChatWidget() {
       {/* Chat Toggle Button */}
       <Button
         onClick={toggleChat}
-        className={`rounded-full w-14 h-14 shadow-lg hover:shadow-xl transition-all duration-300 ${
-          isOpen ? 'bg-red-500 hover:bg-red-600' : 'bg-primary hover:bg-primary/90'
+        aria-label={isOpen ? "Close chat" : "Open chat"}
+        className={`h-14 w-14 text-primary-foreground shadow-lg transition-all duration-300 hover:shadow-xl ${
+          isOpen ? 'bg-destructive hover:bg-destructive/90' : 'bg-primary hover:bg-primary/90'
         }`}
       >
         {isOpen ? <X className="h-6 w-6" /> : renderIcon()}
@@ -270,7 +271,7 @@ export function ChatWidget() {
       {isOpen && (
         <div className="chat-panel absolute bottom-20 right-0 flex w-[calc(100vw-2rem)] max-w-sm flex-col overflow-hidden rounded-xl border border-primary/20 bg-white shadow-xl transition-all-ease sm:w-96">
           {/* Header */}
-          <div className="bg-gradient-to-r from-primary to-secondary p-4 text-white">
+          <div className="bg-gradient-to-r from-primary to-[hsl(var(--primary-warm))] p-4 text-primary-foreground">
             <div className="flex items-center">
               <div className="bg-white/20 p-2 rounded-full mr-3">
                 <PawPrint className="h-6 w-6" />
@@ -370,7 +371,7 @@ export function ChatWidget() {
                 onClick={sendMessage}
                 disabled={!messageText.trim() || isLoading}
                 size="sm"
-                className="rounded-full h-8 w-8 p-0 ml-2 bg-primary hover:bg-primary/90"
+                className="rounded-full h-8 w-8 p-0 ml-2"
               >
                 <Send className="h-4 w-4" />
               </Button>

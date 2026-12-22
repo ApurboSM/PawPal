@@ -16,7 +16,7 @@ export function CategoryCard({ name, image, href }: CategoryCardProps) {
           className="w-full h-48 object-cover"
         />
         <div className="p-4 bg-white">
-          <h3 className="text-lg font-semibold text-center text-neutral-800 group-hover:text-[#4A6FA5] transition-colors">
+          <h3 className="text-lg font-semibold text-center text-neutral-800 group-hover:text-primary transition-colors">
             {name}
           </h3>
         </div>

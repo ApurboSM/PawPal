@@ -8,13 +8,24 @@ const badgeVariants = cva(
   {
     variants: {
       variant: {
+        // Blush tint is the default: a status label is supporting information,
+        // so it belongs to the 30% pink, not a solid fill competing with CTAs.
         default:
-          "border-transparent bg-primary text-primary-foreground hover:bg-primary/80",
+          "border-transparent bg-secondary text-secondary-foreground",
+        solid:
+          "border-transparent bg-primary text-primary-foreground",
+        highlight:
+          "border-transparent bg-cta text-cta-foreground",
+        success:
+          "border-transparent bg-success text-success-foreground",
         secondary:
           "border-transparent bg-secondary text-secondary-foreground hover:bg-secondary/80",
         destructive:
           "border-transparent bg-destructive text-destructive-foreground hover:bg-destructive/80",
-        outline: "text-foreground",
+        outline: "border-primary/30 bg-card/60 text-primary",
+        // Over photos: frosted white keeps the label readable on any image.
+        glass:
+          "border-white/70 bg-white/85 text-primary shadow-sm backdrop-blur-sm",
       },
     },
     defaultVariants: {
