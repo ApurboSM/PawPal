@@ -37,7 +37,7 @@ export function TestimonialCard({ testimonial }: TestimonialCardProps) {
             className="w-12 h-12 rounded-full object-cover"
           />
         ) : (
-          <div className="w-12 h-12 rounded-full bg-[#4A6FA5] text-white flex items-center justify-center text-lg font-semibold">
+          <div className="w-12 h-12 rounded-full bg-primary text-white flex items-center justify-center text-lg font-semibold">
             {testimonial.name.charAt(0)}
           </div>
         )}

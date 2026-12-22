@@ -99,8 +99,9 @@ export function PetCard({ pet }: PetCardProps) {
         {/* Image overlay gradient on hover */}
         <div className="absolute inset-0 bg-gradient-to-t from-primary/40 to-transparent opacity-0 group-hover:opacity-100 transition-all duration-300"></div>
         
-        <Badge 
-          className="absolute top-3 right-3 bg-accent hover:bg-accent/90 text-white font-medium text-xs px-3 py-1 rounded-full shadow-md"
+        <Badge
+          variant="glass"
+          className="absolute top-3 right-3 px-3 py-1 text-xs font-medium"
         >
           {pet.status === "available" ? "Available" : pet.status}
         </Badge>
@@ -109,8 +110,8 @@ export function PetCard({ pet }: PetCardProps) {
         <div className="absolute bottom-4 left-0 right-0 flex justify-center opacity-0 transform translate-y-4 group-hover:opacity-100 group-hover:translate-y-0 transition-all duration-300">
           <Link href={`/pets/${pet.id}`}>
             <Button 
-              variant="default"
-              className="bg-white text-primary hover:bg-white/90 rounded-full shadow-lg"
+              variant="glass"
+              className="rounded-full shadow-lg"
               size="sm"
             >
               <ArrowRight className="h-4 w-4 mr-1" />
@@ -122,7 +123,7 @@ export function PetCard({ pet }: PetCardProps) {
       
       <CardContent className="p-4 sm:p-6">
         <div className="flex justify-between items-start mb-3">
-          <h3 className="min-w-0 text-lg sm:text-xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent truncate">
+          <h3 className="text-gradient-brand min-w-0 text-lg sm:text-xl font-bold truncate">
             {pet.name}
           </h3>
           <Badge 
@@ -170,7 +171,7 @@ export function PetCard({ pet }: PetCardProps) {
           <Link href={`/pets/${pet.id}`}>
             <Button 
               variant="ghost" 
-              className="text-primary font-medium hover:text-primary/80 hover:bg-primary/5 rounded-full group transition-all duration-300"
+              className="font-medium rounded-full group transition-all duration-300"
             >
               <PawPrint className="h-4 w-4 mr-1.5 group-hover:rotate-12 transition-transform duration-300" />
               Details
@@ -184,7 +185,7 @@ export function PetCard({ pet }: PetCardProps) {
             <Button 
               variant="ghost" 
               size="icon"
-              className="h-11 w-11 rounded-full text-primary hover:bg-primary/5 hover:text-primary/80 lg:h-9 lg:w-9"
+              className="h-11 w-11 rounded-full lg:h-9 lg:w-9"
             >
               <PawPrint className="h-5 w-5" />
             </Button>
@@ -192,14 +193,9 @@ export function PetCard({ pet }: PetCardProps) {
         </div>
         
         <Button 
-          variant={isFavorited ? "default" : "outline"}
-          className={`
-            rounded-full transition-all duration-300 text-xs sm:text-sm px-3 sm:px-4
-            ${isFavorited 
-              ? 'bg-primary text-white hover:bg-primary/90' 
-              : 'border-primary/20 text-primary hover:border-primary hover:bg-primary/5'
-            }
-          `}
+          variant={isFavorited ? "soft" : "outline"}
+          aria-pressed={isFavorited}
+          className="px-3 text-xs transition-all duration-300 sm:px-4 sm:text-sm"
           onClick={handleFavorite}
           size="sm"
         >

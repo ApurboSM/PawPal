@@ -27,6 +27,7 @@ import {
   SheetTitle,
   SheetTrigger,
 } from "@/components/ui/sheet";
+import { PageHeader } from "@/components/ui/page-header";
 
 interface FilterOptions {
   species?: string;
@@ -125,12 +126,11 @@ const AdoptPage = () => {
   };
 
   return (
-    <div className="bg-neutral-50 min-h-screen">
+    <div className="min-h-screen">
       <div className="container mx-auto px-4 py-8">
-        <div className="mb-8">
-          <h1 className="text-3xl font-bold text-neutral-800 mb-2">Find Your Perfect Pet</h1>
-          <p className="text-neutral-600">Browse our available pets and filter based on your preferences.</p>
-        </div>
+        <PageHeader title="Find Your Perfect Pet" className="mb-8 px-0 pt-0 sm:px-0 sm:pt-0">
+            Browse our available pets and filter based on your preferences.
+          </PageHeader>
 
         {/* Search and Filters */}
         <div className="bg-white rounded-xl shadow-sm p-4 mb-8">
@@ -454,7 +454,7 @@ const AdoptPage = () => {
                             <div className="bg-primary-light text-white text-xs px-2 py-1 rounded-full">
                               {pet.species}
                             </div>
-                            <div className="bg-accent text-white text-xs px-2 py-1 rounded-full">
+                            <div className="rounded-full bg-secondary px-2 py-1 text-xs font-medium text-secondary-foreground">
                               {pet.status}
                             </div>
                           </div>
@@ -469,10 +469,10 @@ const AdoptPage = () => {
                         <p className="text-neutral-700 mb-4">{pet.description}</p>
                       </div>
                       <div className="flex justify-between items-center">
-                        <Button variant="ghost" className="text-primary font-medium hover:text-primary/80 hover:bg-primary/5 transition-colors">
+                        <Button variant="ghost" className="font-medium transition-colors">
                           View Details
                         </Button>
-                        <Button className="text-white bg-secondary hover:bg-secondary/90 px-3 py-1.5 rounded-lg text-sm font-medium transition-colors">
+                        <Button variant="soft" className="px-3 py-1.5 text-sm font-medium transition-colors">
                           <Heart className="mr-1 h-4 w-4" />
                           Favorite
                         </Button>
