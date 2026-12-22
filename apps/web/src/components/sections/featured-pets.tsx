@@ -130,7 +130,7 @@ export function FeaturedPets() {
             <span className="text-sm font-medium text-foreground">Find Your Perfect Match</span>
           </div>
           
-          <h2 className="text-4xl font-bold bg-gradient-to-r from-primary to-secondary bg-clip-text text-transparent mb-4">
+          <h2 className="text-gradient-brand text-4xl font-bold mb-4">
             Featured Furry Friends
           </h2>
           
@@ -161,7 +161,7 @@ export function FeaturedPets() {
         <div className="text-center mt-12">
           <Link href="/pets">
             <Button 
-              className="inline-flex items-center px-8 py-6 bg-primary text-white font-semibold rounded-full hover:bg-primary/90 shadow-lg hover:shadow-xl hover:translate-y-[-3px] transition-all duration-300 group"
+              className="inline-flex items-center px-8 py-6 font-semibold rounded-full shadow-lg hover:shadow-xl hover:translate-y-[-3px] transition-all duration-300 group"
               size="lg"
             >
               View All Pets <ChevronRight className="ml-2 h-5 w-5 group-hover:translate-x-1 transition-transform duration-300" />

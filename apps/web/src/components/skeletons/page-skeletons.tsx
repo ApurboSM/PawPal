@@ -142,7 +142,7 @@ export function AuthSkeleton() {
           </div>
 
           <div className="w-full xl:col-span-7">
-            <div className="rounded-2xl bg-[#FF6B98] p-5 sm:rounded-3xl sm:p-8 lg:p-10">
+            <div className="rounded-2xl bg-primary p-5 sm:rounded-3xl sm:p-8 lg:p-10">
               <div className="mb-5 flex items-center gap-2">
                 <Skeleton className="h-9 w-9 rounded-full bg-white/30" />
                 <Skeleton className="h-8 w-32 bg-white/30" />

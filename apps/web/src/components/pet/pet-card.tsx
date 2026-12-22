@@ -71,7 +71,7 @@ const PetCard = ({ pet }: PetCardProps) => {
           loading="lazy"
           decoding="async"
         />
-        <Badge className="absolute top-3 right-3 px-2 py-1 bg-accent text-white text-xs font-bold">
+        <Badge variant="glass" className="absolute top-3 right-3 px-2 py-1 text-xs font-bold">
           {pet.status}
         </Badge>
       </div>
@@ -97,15 +97,15 @@ const PetCard = ({ pet }: PetCardProps) => {
         <p className="text-neutral-700 mb-4 line-clamp-2">{pet.description}</p>
         <div className="flex justify-between items-center">
           <Link href={`/pet/${pet.id}`}>
-            <Button variant="ghost" className="text-primary font-medium hover:text-primary/80 hover:bg-primary/5 transition-colors">
+            <Button variant="ghost" className="font-medium transition-colors">
               View Details
             </Button>
           </Link>
           <Button
             onClick={handleFavoriteClick}
-            className={`text-white ${
-              isFavorited ? "bg-red-500 hover:bg-red-600" : "bg-secondary hover:bg-secondary/90"
-            } px-3 py-1.5 rounded-lg text-sm font-medium transition-colors`}
+            variant={isFavorited ? "soft" : "outline"}
+            aria-pressed={isFavorited}
+            className="px-3 py-1.5 text-sm font-medium"
             disabled={toggleFavoriteMutation.isPending}
           >
             <Heart className={`mr-1 h-4 w-4 ${isFavorited ? "fill-current" : ""}`} />

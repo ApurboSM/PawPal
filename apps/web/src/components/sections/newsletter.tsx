@@ -47,7 +47,7 @@ export function Newsletter() {
   };
 
   return (
-    <section className="py-12 bg-[#4A6FA5]">
+    <section className="py-12 bg-primary">
       <div className="container mx-auto px-4">
         <div className="max-w-3xl mx-auto text-center">
           <h2 className="text-2xl font-bold text-white mb-2">Join Our Newsletter</h2>
@@ -72,7 +72,7 @@ export function Newsletter() {
                           {...field}
                           type="email"
                           placeholder="Your email address"
-                          className="px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-[#FF9166] border-0"
+                          className="px-4 py-3 rounded-lg focus:outline-none focus:ring-2 focus:ring-cta border-0"
                           disabled={isSubmitting}
                         />
                       </FormControl>
@@ -82,7 +82,7 @@ export function Newsletter() {
                 />
                 <Button
                   type="submit"
-                  className="px-6 py-3 bg-[#FF9166] text-white font-semibold rounded-lg hover:bg-[#E57A53] transition-colors"
+                  className="px-6 py-3 font-semibold transition-colors"
                   disabled={isSubmitting}
                 >
                   {isSubmitting ? "Subscribing..." : "Subscribe"}

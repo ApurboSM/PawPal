@@ -55,7 +55,7 @@ export function ResourcesSection() {
         <div className="text-center mt-10">
           <Link href="/resources">
             <Button 
-              className="inline-flex items-center px-6 py-3 bg-[#4A6FA5] text-white font-semibold rounded-lg hover:bg-[#3A5A87] transition-colors"
+              className="inline-flex items-center px-6 py-3 font-semibold transition-colors"
               size="lg"
             >
               View All Resources <ChevronRight className="ml-2 h-5 w-5" />

@@ -117,7 +117,7 @@ export function HeroBanner({ title, subtitle, backgroundImage }: HeroBannerProps
           <div className="flex flex-col gap-3 sm:flex-row sm:gap-4">
             <Link href="/donate" className="w-full sm:w-auto">
               <Button
-                className="group min-h-12 w-full rounded-2xl bg-primary px-6 py-3 text-center font-semibold text-white shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-[3px] hover:bg-primary/90 hover:shadow-xl sm:w-auto"
+                className="group min-h-12 w-full px-6 py-3 text-center font-semibold shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-[3px] hover:shadow-xl sm:w-auto"
                 size="lg"
               >
                 <Heart className="mr-2 h-5 w-5 fill-current group-hover:animate-bounce" />
@@ -127,7 +127,7 @@ export function HeroBanner({ title, subtitle, backgroundImage }: HeroBannerProps
             <Link href="/pets" className="w-full sm:w-auto">
               <Button
                 variant="outline"
-                className="min-h-12 w-full rounded-2xl bg-white/80 px-6 py-3 text-center font-semibold text-primary shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-[3px] hover:bg-white hover:shadow-xl sm:w-auto"
+                className="min-h-12 w-full px-6 py-3 text-center font-semibold shadow-lg transition-all duration-300 ease-in-out hover:-translate-y-[3px] hover:shadow-xl sm:w-auto"
                 size="lg"
               >
                 <PawPrint className="mr-2 h-5 w-5" />

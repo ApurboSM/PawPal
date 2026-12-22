@@ -40,7 +40,7 @@ export function BiralBariBand() {
             <Link href="/donate">
               <Button
                 size="lg"
-                className="min-h-12 w-full rounded-2xl bg-[#ffb547] px-6 font-semibold text-[#2a0f1c] hover:bg-[#ffc56e] sm:w-auto"
+                className="min-h-12 w-full px-6 font-semibold sm:w-auto"
               >
                 <Heart className="mr-2 h-5 w-5 fill-current" aria-hidden="true" />
                 Keep the light on
@@ -49,8 +49,8 @@ export function BiralBariBand() {
             <Link href="/whisker-wall">
               <Button
                 size="lg"
-                variant="outline"
-                className="min-h-12 w-full rounded-2xl border-white/30 bg-white/10 px-6 font-semibold text-white hover:bg-white/20 hover:text-white sm:w-auto"
+                variant="glass"
+                className="min-h-12 w-full px-6 font-semibold sm:w-auto"
               >
                 Meet the cats <ArrowRight className="ml-2 h-4 w-4" aria-hidden="true" />
               </Button>
