@@ -169,7 +169,7 @@ export function AdminPaymentsPanel() {
                           ) : (
                             <Landmark
                               className="h-4 w-4"
-                              style={{ color: method?.accent ?? "#4A6FA5" }}
+                              style={{ color: method?.accent ?? "hsl(var(--primary))" }}
                             />
                           )}
                           <span className="font-medium">{method?.name ?? payment.method}</span>
@@ -214,9 +214,8 @@ export function AdminPaymentsPanel() {
                             </Button>
                           )}
                           {payment.status !== "verified" && (
-                            <Button
+                            <Button variant="success"
                               size="sm"
-                              className="bg-green-600 hover:bg-green-700"
                               onClick={() => openReview(payment, "verified")}
                             >
                               Verify

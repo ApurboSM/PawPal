@@ -37,7 +37,7 @@ export function AppointmentSection() {
             <div className="space-y-4 mb-8">
               {services.map((service, index) => (
                 <div key={index} className="flex items-start">
-                  <div className="flex-shrink-0 w-10 h-10 bg-[#47B881] rounded-full flex items-center justify-center text-white">
+                  <div className="flex-shrink-0 w-10 h-10 bg-success rounded-full flex items-center justify-center text-white">
                     {service.icon}
                   </div>
                   <div className="ml-4">
@@ -50,7 +50,7 @@ export function AppointmentSection() {
             
             <Link href="/appointments">
               <Button 
-                className="inline-flex items-center px-6 py-3 bg-[#FF9166] text-white font-semibold rounded-lg hover:bg-[#E57A53] transition-colors"
+                className="inline-flex items-center px-6 py-3 font-semibold transition-colors"
                 size="lg"
               >
                 Book an Appointment <span className="ml-2">📅</span>

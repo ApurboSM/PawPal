@@ -1,4 +1,5 @@
 import type { Config } from "tailwindcss";
+import colors from "tailwindcss/colors";
 
 export default {
   darkMode: ["class"],
@@ -11,6 +12,19 @@ export default {
         sm: "calc(var(--radius) - 4px)",
       },
       colors: {
+        // Cool neutral greys read cold against the cream canvas. stone is the
+        // warm grey scale at near-identical luminance per step, so remapping it
+        // warms ~280 existing neutral-* usages without changing their contrast.
+        neutral: colors.stone,
+        cta: {
+          DEFAULT: "hsl(var(--cta))",
+          hover: "hsl(var(--cta-hover))",
+          foreground: "hsl(var(--cta-foreground))",
+        },
+        success: {
+          DEFAULT: "hsl(var(--success))",
+          foreground: "hsl(var(--success-foreground))",
+        },
         background: "hsl(var(--background))",
         foreground: "hsl(var(--foreground))",
         card: {

@@ -203,7 +203,7 @@ export function LocationMapPicker({
                     setResults([]);
                   }}
                 >
-                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#FF6B98]" />
+                  <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-primary" />
                   <span>{result.label}</span>
                 </button>
               </li>

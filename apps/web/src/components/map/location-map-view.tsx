@@ -90,7 +90,7 @@ export function LocationMapView({
                 <p className="text-xs text-neutral-500">{formatCoords(coords)}</p>
                 <div className="flex flex-col gap-1">
                   <a
-                    className="font-medium text-[#4A6FA5] underline"
+                    className="font-medium text-primary underline"
                     href={mapsHref}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -98,7 +98,7 @@ export function LocationMapView({
                     Open in Google Maps
                   </a>
                   <a
-                    className="font-medium text-[#4A6FA5] underline"
+                    className="font-medium text-primary underline"
                     href={googleDirectionsUrl(coords)}
                     target="_blank"
                     rel="noopener noreferrer"
@@ -131,7 +131,7 @@ export function LocationMapView({
         </Button>
         <Button
           type="button"
-          className="w-full bg-[#4A6FA5] hover:bg-[#3A5A87] sm:w-auto"
+          className="w-full sm:w-auto"
           onClick={openDirections}
           disabled={isLocating}
         >

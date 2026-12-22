@@ -113,7 +113,7 @@ export function Navbar() {
             // Padding stays constant so the bar's height never changes: --nav-h is
             // a layout offset, and animating it would shift the page on scroll.
             "site-nav px-3 py-2.5 transition-shadow duration-300 ease-out sm:px-6 sm:py-3",
-            isScrolled && "shadow-[0_16px_40px_-24px_hsl(340_80%_45%/0.5)]",
+            isScrolled && "shadow-[0_16px_40px_-24px_hsl(var(--primary)/0.35)]",
           )}
         >
           <div className="flex items-center justify-between gap-2">
@@ -128,7 +128,7 @@ export function Navbar() {
               {/* 1024–1279px: the full desktop menu needs the room, so the logo is
                   just the paw; truncating the wordmark to "P…" read as a bug. */}
               <span className="flex min-w-0 flex-col leading-tight lg:hidden xl:flex">
-                <span className="truncate bg-gradient-to-r from-primary to-[hsl(332_72%_40%)] bg-clip-text text-lg font-bold text-transparent sm:text-2xl">
+                <span className="text-gradient-brand truncate text-lg font-bold sm:text-2xl">
                   Biral Bari
                 </span>
                 <span className="nav-tagline hidden truncate text-xs text-muted-foreground sm:block">
@@ -211,7 +211,7 @@ export function Navbar() {
                   <DonateLink />
                   <Button
                     variant="outline"
-                    className="rounded-full border-primary bg-transparent text-primary transition-colors duration-200 hover:bg-primary/10 hover:text-primary"
+                    className="rounded-full transition-colors duration-200"
                     onClick={handleLogout}
                     disabled={logoutMutation.isPending}
                   >
@@ -227,7 +227,7 @@ export function Navbar() {
                   <Link href="/auth?tab=login">
                     <Button
                       variant="outline"
-                      className="rounded-full border-primary bg-transparent text-primary transition-colors duration-200 hover:bg-primary/10 hover:text-primary"
+                      className="rounded-full transition-colors duration-200"
                     >
                       Login
                     </Button>
@@ -321,7 +321,7 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
           <span className="flex items-center justify-center rounded-full bg-primary/10 p-2">
             <PawPrint className="h-5 w-5 text-primary" aria-hidden="true" />
           </span>
-          <span className="bg-gradient-to-r from-primary to-[hsl(332_72%_40%)] bg-clip-text text-xl font-bold text-transparent">
+          <span className="text-gradient-brand text-xl font-bold">
             Biral Bari
           </span>
         </div>
@@ -382,7 +382,7 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
               <Link href="/pets/register" onClick={close}>
                 <Button
                   variant="outline"
-                  className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
+                  className="h-11 w-full rounded-full"
                 >
                   <Cat className="mr-1.5 h-4 w-4" aria-hidden="true" />
                   List a Pet
@@ -390,7 +390,7 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
               </Link>
               <Button
                 variant="outline"
-                className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
+                className="h-11 w-full rounded-full"
                 onClick={onLogout}
                 disabled={logoutMutation.isPending}
               >
@@ -413,7 +413,7 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
               <Link href="/auth?tab=login" onClick={close}>
                 <Button
                   variant="outline"
-                  className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
+                  className="h-11 w-full rounded-full"
                 >
                   Login
                 </Button>
@@ -421,7 +421,7 @@ function AccountDrawer({ open, onOpenChange, location, onLogout }: AccountDrawer
               <Link href="/auth?tab=register" onClick={close}>
                 <Button
                   variant="outline"
-                  className="h-11 w-full rounded-full border-primary bg-white/80 text-primary hover:bg-white hover:text-primary"
+                  className="h-11 w-full rounded-full"
                 >
                   Sign Up
                 </Button>
@@ -450,9 +450,9 @@ function DonateLink({
   return (
     <Link href="/donate" onClick={onClick} onPointerEnter={() => prefetchRoute("/donate")}>
       <Button
+        // The site's main call to action, so it takes the default (orange) variant
+        // like every other Donate button rather than a bespoke pink gradient.
         className={cn(
-          "rounded-full bg-gradient-to-r from-primary to-[hsl(350_85%_68%)] font-semibold text-white",
-          "shadow-[0_8px_24px_-10px_hsl(340_80%_55%/0.9)] transition-all duration-200 hover:brightness-105 hover:shadow-[0_10px_28px_-8px_hsl(340_80%_55%/0.9)]",
           compact && "h-10 px-3.5 text-sm",
           block && "h-11 w-full",
         )}

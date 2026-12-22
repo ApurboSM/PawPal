@@ -390,7 +390,7 @@ export function LocationPickerFields({ value, onChange, errors }: LocationPicker
 
         <div className="rounded-lg bg-neutral-50 p-3 text-sm">
           <p className="flex items-center gap-2 font-medium text-neutral-700">
-            <MapPin className="h-4 w-4 text-[#FF6B98]" />
+            <MapPin className="h-4 w-4 text-primary" />
             {pinned ? "Exact spot pinned" : "No exact spot pinned yet"}
           </p>
           <p className="mt-1 text-xs text-neutral-500">

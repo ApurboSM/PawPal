@@ -13,7 +13,7 @@
     "seed": "npm --prefix apps/api run seed",
     "db:migrate": "npm --prefix apps/api run db:migrate",
     "test": "npm --prefix apps/api run test",
-    "lint": "eslint apps packages",
+    "lint": "eslint apps packages && node scripts/check-contrast.mjs",
     "format": "prettier --write .",
     "format:check": "prettier --check ."
   },
