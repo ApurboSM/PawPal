@@ -73,7 +73,7 @@ export default function PaymentDetailPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-neutral-100 py-10">
+      <main className="min-h-screen py-10">
         <div className="container mx-auto px-4">
           <DetailSkeleton />
         </div>
@@ -83,7 +83,7 @@ export default function PaymentDetailPage() {
 
   if (!payment) {
     return (
-      <main className="min-h-screen bg-neutral-100 py-10">
+      <main className="min-h-screen py-10">
         <div className="container mx-auto px-4">
           <Card>
             <CardHeader>
@@ -110,10 +110,10 @@ export default function PaymentDetailPage() {
         <title>{`Payment #${payment.id} - Biral Bari`}</title>
       </Helmet>
 
-      <main className="min-h-screen bg-neutral-100 py-10">
+      <main className="min-h-screen py-10">
         <div className="container mx-auto max-w-4xl px-4 space-y-6">
           <Link href="/payments">
-            <Button variant="ghost" className="text-[#4A6FA5]">
+            <Button variant="ghost" className="text-primary">
               <ArrowLeft className="mr-2 h-4 w-4" /> My payments
             </Button>
           </Link>
@@ -132,7 +132,7 @@ export default function PaymentDetailPage() {
                 ) : (
                   <span
                     className="flex h-11 w-11 items-center justify-center rounded-xl text-white"
-                    style={{ background: method?.accent ?? "#4A6FA5" }}
+                    style={{ background: method?.accent ?? "hsl(var(--primary))" }}
                   >
                     <Landmark className="h-5 w-5" />
                   </span>
@@ -162,7 +162,7 @@ export default function PaymentDetailPage() {
           </motion.div>
 
           {payment.adminNote && (
-            <Card className="border-l-4 border-l-[#4A6FA5]">
+            <Card className="border-l-4 border-l-primary">
               <CardHeader className="pb-2">
                 <CardTitle className="text-base">Note from Biral Bari</CardTitle>
               </CardHeader>
@@ -205,7 +205,7 @@ export default function PaymentDetailPage() {
                   <Row
                     label="Pet"
                     value={
-                      <Link href={`/pets/${pet.id}`} className="text-[#4A6FA5] hover:underline">
+                      <Link href={`/pets/${pet.id}`} className="text-primary hover:underline">
                         {pet.name} · {pet.breed}
                       </Link>
                     }
@@ -217,7 +217,7 @@ export default function PaymentDetailPage() {
                     value={
                       <Link
                         href={`/appointments/${payment.appointmentId}`}
-                        className="text-[#4A6FA5] hover:underline"
+                        className="text-primary hover:underline"
                       >
                         #{payment.appointmentId}
                       </Link>

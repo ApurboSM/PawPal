@@ -21,7 +21,7 @@ function appointmentStatusTone(dateValue?: Date | string | null) {
   const isPast = new Date(dateValue).getTime() < Date.now();
   return isPast
     ? { label: "Past", className: "bg-neutral-500" }
-    : { label: "Upcoming", className: "bg-[#4A6FA5]" };
+    : { label: "Upcoming", className: "bg-primary" };
 }
 
 export default function AppointmentDetailPage() {
@@ -45,7 +45,7 @@ export default function AppointmentDetailPage() {
   if (isLoading) {
     return (
       <>
-        <main className="min-h-screen bg-neutral-100">
+        <main className="min-h-screen">
           <DetailSkeleton />
         </main>
       </>
@@ -55,7 +55,7 @@ export default function AppointmentDetailPage() {
   if (isError || !appointment) {
     return (
       <>
-        <main className="min-h-screen bg-neutral-100 py-12">
+        <main className="min-h-screen py-12">
           <div className="container mx-auto px-4">
             <Card>
               <CardHeader>
@@ -82,9 +82,9 @@ export default function AppointmentDetailPage() {
       </Helmet>
 
 
-      <main className="min-h-screen bg-neutral-100 py-12">
+      <main className="min-h-screen py-12">
         <div className="container mx-auto px-4 space-y-6">
-          <Button variant="ghost" onClick={() => setLocation("/profile?tab=appointment-history")} className="text-[#4A6FA5]">
+          <Button variant="ghost" onClick={() => setLocation("/profile?tab=appointment-history")} className="text-primary">
             <ArrowLeft className="h-4 w-4 mr-2" /> Back to Profile
           </Button>
 
@@ -92,7 +92,7 @@ export default function AppointmentDetailPage() {
             <CardHeader className="pb-2">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <CardTitle className="text-2xl flex items-center gap-2">
-                  <Calendar className="h-6 w-6 text-[#4A6FA5]" />
+                  <Calendar className="h-6 w-6 text-primary" />
                   {appointmentTypeLabel(appointment.type)}
                 </CardTitle>
                 <Badge className={`${status.className} text-white`}>{status.label}</Badge>
@@ -107,7 +107,7 @@ export default function AppointmentDetailPage() {
                 <div className="rounded-xl border bg-white p-4">
                   <p className="text-sm text-neutral-500 mb-1">Date & Time</p>
                   <p className="font-semibold flex items-center gap-2">
-                    <Clock3 className="h-4 w-4 text-[#4A6FA5]" />
+                    <Clock3 className="h-4 w-4 text-primary" />
                     {appointment.date ? new Date(appointment.date).toLocaleString() : "—"}
                   </p>
                 </div>
@@ -124,7 +124,7 @@ export default function AppointmentDetailPage() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <CardTitle className="text-xl flex items-center gap-2">
-                <MapPin className="h-5 w-5 text-[#4A6FA5]" />
+                <MapPin className="h-5 w-5 text-primary" />
                 Location
               </CardTitle>
             </CardHeader>
@@ -136,7 +136,7 @@ export default function AppointmentDetailPage() {
           <Card className="border-0 shadow-md">
             <CardHeader>
               <CardTitle className="text-xl flex items-center gap-2">
-                <PawPrint className="h-5 w-5 text-[#4A6FA5]" />
+                <PawPrint className="h-5 w-5 text-primary" />
                 Pet Details
               </CardTitle>
             </CardHeader>
@@ -169,14 +169,14 @@ export default function AppointmentDetailPage() {
                     </div>
                     <div className="rounded-xl border bg-white p-4">
                       <p className="text-sm text-neutral-500 mb-1">Location</p>
-                      <p className="font-semibold flex items-center gap-2"><MapPin className="h-4 w-4 text-[#4A6FA5]" />{pet.location}</p>
+                      <p className="font-semibold flex items-center gap-2"><MapPin className="h-4 w-4 text-primary" />{pet.location}</p>
                     </div>
                     <div className="rounded-xl border bg-white p-4 md:col-span-2">
-                      <p className="text-sm text-neutral-500 mb-1 flex items-center gap-2"><FileText className="h-4 w-4 text-[#4A6FA5]" />Description</p>
+                      <p className="text-sm text-neutral-500 mb-1 flex items-center gap-2"><FileText className="h-4 w-4 text-primary" />Description</p>
                       <p className="text-neutral-700">{pet.description}</p>
                     </div>
                     <div className="rounded-xl border bg-white p-4 md:col-span-2">
-                      <p className="text-sm text-neutral-500 mb-1 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-[#4A6FA5]" />Health Details</p>
+                      <p className="text-sm text-neutral-500 mb-1 flex items-center gap-2"><ShieldCheck className="h-4 w-4 text-primary" />Health Details</p>
                       <p className="text-neutral-700">{pet.healthDetails}</p>
                     </div>
                   </div>
@@ -186,7 +186,7 @@ export default function AppointmentDetailPage() {
               {appointment.petId && (
                 <div className="mt-5">
                   <Link href={`/pets/${appointment.petId}`}>
-                    <Button variant="outline" className="border-[#4A6FA5] text-[#4A6FA5]">View Full Pet Profile</Button>
+                    <Button variant="outline" className="border-primary text-primary">View Full Pet Profile</Button>
                   </Link>
                 </div>
               )}

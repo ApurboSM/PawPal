@@ -83,6 +83,8 @@ import { format } from "date-fns";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ListRowsSkeleton } from "@/components/skeletons/page-skeletons";
 import { numberFromInput } from "@/lib/form-schemas";
+import { PageHeader } from "@/components/ui/page-header";
+import { IconBadge } from "@/components/ui/icon-badge";
 
 // Pet form schema
 const petFormSchema = z.object({
@@ -519,12 +521,11 @@ export default function AdminPage() {
       </Helmet>
       
       
-      <main className="min-h-screen bg-neutral-100 py-12">
+      <main className="min-h-screen py-12">
         <div className="container mx-auto px-4">
-          <h1 className="text-3xl font-bold mb-2">Admin Dashboard</h1>
-          <p className="text-lg text-neutral-600 mb-8">
+          <PageHeader title="Admin Dashboard" className="mb-8 px-0 pt-0 sm:px-0 sm:pt-0">
             Manage pets, adoption applications, resources, appointments, and payments.
-          </p>
+          </PageHeader>
           
           <Tabs defaultValue="pets" className="space-y-8">
             <TabsList className="grid w-full grid-cols-3 md:grid-cols-5 lg:max-w-3xl">
@@ -545,8 +546,7 @@ export default function AdminPage() {
                       Add, edit, and remove pets from the adoption platform.
                     </CardDescription>
                   </div>
-                  <Button 
-                    className="bg-[#47B881] hover:bg-[#3A9268]"
+                  <Button variant="success"
                     onClick={() => setIsAddPetOpen(true)}
                   >
                     <Plus className="h-4 w-4 mr-2" /> Add Pet
@@ -590,9 +590,9 @@ export default function AdminPage() {
                                 <Badge
                                   className={`${
                                     pet.status === "available"
-                                      ? "bg-[#47B881]"
+                                      ? "bg-success"
                                       : pet.status === "adopted"
-                                      ? "bg-[#4A6FA5]"
+                                      ? "bg-primary"
                                       : pet.status === "pending"
                                       ? "bg-amber-500"
                                       : "bg-neutral-500"
@@ -617,7 +617,7 @@ export default function AdminPage() {
                                       setSelectedPet(pet);
                                       setIsEditPetOpen(true);
                                     }}
-                                    className="text-[#4A6FA5] border-[#4A6FA5]"
+                                    className="text-primary border-primary"
                                   >
                                     <Pencil className="h-4 w-4" />
                                   </Button>
@@ -943,7 +943,6 @@ export default function AdminPage() {
                         </Button>
                         <Button 
                           type="submit"
-                          className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                           disabled={createPetMutation.isPending}
                         >
                           {createPetMutation.isPending ? (
@@ -1257,7 +1256,6 @@ export default function AdminPage() {
                         </Button>
                         <Button 
                           type="submit"
-                          className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                           disabled={updatePetMutation.isPending}
                         >
                           {updatePetMutation.isPending ? (
@@ -1357,7 +1355,7 @@ export default function AdminPage() {
                                 <Badge
                                   className={`${
                                     app.status === "approved"
-                                      ? "bg-[#47B881]"
+                                      ? "bg-success"
                                       : app.status === "rejected"
                                       ? "bg-red-500"
                                       : "bg-amber-500"
@@ -1373,7 +1371,7 @@ export default function AdminPage() {
                                       <Button 
                                         variant="outline" 
                                         size="sm"
-                                        className="text-[#4A6FA5] border-[#4A6FA5]"
+                                        className="text-primary border-primary"
                                       >
                                         View
                                       </Button>
@@ -1406,7 +1404,7 @@ export default function AdminPage() {
                                           <Badge
                                             className={`${
                                               app.status === "approved"
-                                                ? "bg-[#47B881]"
+                                                ? "bg-success"
                                                 : app.status === "rejected"
                                                 ? "bg-red-500"
                                                 : "bg-amber-500"
@@ -1507,7 +1505,6 @@ export default function AdminPage() {
                         </Button>
                         <Button 
                           type="submit"
-                          className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                           disabled={updateApplicationMutation.isPending}
                         >
                           {updateApplicationMutation.isPending ? (
@@ -1533,8 +1530,7 @@ export default function AdminPage() {
                       Manage informational articles and resources.
                     </CardDescription>
                   </div>
-                  <Button 
-                    className="bg-[#47B881] hover:bg-[#3A9268]"
+                  <Button variant="success"
                     onClick={() => setIsAddResourceOpen(true)}
                   >
                     <Plus className="h-4 w-4 mr-2" /> Add Resource
@@ -1573,7 +1569,7 @@ export default function AdminPage() {
                                       setSelectedResource(resource);
                                       setIsEditResourceOpen(true);
                                     }}
-                                    className="text-[#4A6FA5] border-[#4A6FA5]"
+                                    className="text-primary border-primary"
                                   >
                                     <Pencil className="h-4 w-4" />
                                   </Button>
@@ -1718,7 +1714,6 @@ export default function AdminPage() {
                         </Button>
                         <Button 
                           type="submit"
-                          className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                           disabled={createResourceMutation.isPending}
                         >
                           {createResourceMutation.isPending ? (
@@ -1851,7 +1846,6 @@ export default function AdminPage() {
                         </Button>
                         <Button 
                           type="submit"
-                          className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                           disabled={updateResourceMutation.isPending}
                         >
                           {updateResourceMutation.isPending ? (
@@ -1921,7 +1915,7 @@ export default function AdminPage() {
                             <p className="text-2xl font-bold">0</p>
                           </div>
                           <div className="bg-blue-100 p-2 rounded-full">
-                            <Calendar className="h-5 w-5 text-[#4A6FA5]" />
+                            <Calendar className="h-5 w-5 text-primary" />
                           </div>
                         </div>
                       </CardContent>
@@ -1934,9 +1928,9 @@ export default function AdminPage() {
                             <p className="text-sm text-neutral-500">Scheduled</p>
                             <p className="text-2xl font-bold">0</p>
                           </div>
-                          <div className="bg-amber-100 p-2 rounded-full">
-                            <Clock className="h-5 w-5 text-amber-500" />
-                          </div>
+                          <IconBadge tone="highlight">
+  <Clock />
+</IconBadge>
                         </div>
                       </CardContent>
                     </Card>
@@ -1948,9 +1942,9 @@ export default function AdminPage() {
                             <p className="text-sm text-neutral-500">Completed</p>
                             <p className="text-2xl font-bold">0</p>
                           </div>
-                          <div className="bg-green-100 p-2 rounded-full">
-                            <CheckCircle className="h-5 w-5 text-green-500" />
-                          </div>
+                          <IconBadge tone="success">
+  <CheckCircle />
+</IconBadge>
                         </div>
                       </CardContent>
                     </Card>
@@ -1962,9 +1956,9 @@ export default function AdminPage() {
                             <p className="text-sm text-neutral-500">Cancelled</p>
                             <p className="text-2xl font-bold">0</p>
                           </div>
-                          <div className="bg-red-100 p-2 rounded-full">
-                            <XCircle className="h-5 w-5 text-red-500" />
-                          </div>
+                          <IconBadge tone="danger">
+  <XCircle />
+</IconBadge>
                         </div>
                       </CardContent>
                     </Card>

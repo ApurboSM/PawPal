@@ -36,6 +36,8 @@ import { apiRequest } from "@/lib/queryClient";
 import { MapPin, Phone, Facebook, Clock, CheckCircle } from "lucide-react";
 import { Skeleton } from "@/components/ui/skeleton";
 import { ANIRBAN, BIRAL_BARI_LOCATION } from "@/lib/anirban";
+import { PageHeader } from "@/components/ui/page-header";
+import { IconBadge } from "@/components/ui/icon-badge";
 
 // Leaflet is ~160 KB; load it only once someone reaches this page.
 const LocationMapView = lazy(() =>
@@ -107,16 +109,11 @@ export default function ContactPage() {
       </Helmet>
        
       
-      <main className="min-h-screen bg-neutral-100">
+      <main className="min-h-screen">
         {/* Header */}
-        <div className="bg-[#4A6FA5] text-white py-12">
-          <div className="container mx-auto px-4">
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">Contact Us</h1>
-            <p className="text-lg max-w-3xl">
-              Have questions about adopting a pet or need assistance with pet care? Our team is here to help. Reach out to us using any of the methods below.
-            </p>
-          </div>
-        </div>
+        <PageHeader title="Contact Us">
+          Have questions about adopting a pet or need assistance with pet care? Our team is here to help. Reach out to us using any of the methods below.
+        </PageHeader>
         
         {/* Contact Content */}
         <div className="container mx-auto px-4 py-12">
@@ -129,9 +126,9 @@ export default function ContactPage() {
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start">
-                      <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
-                        <MapPin className="h-6 w-6 text-[#4A6FA5]" />
-                      </div>
+                      <IconBadge className="mr-4">
+  <MapPin />
+</IconBadge>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-lg">Visit Biral Bari</h3>
                         <p className="text-neutral-600 mt-1">
@@ -150,16 +147,16 @@ export default function ContactPage() {
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start">
-                      <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
-                        <Phone className="h-6 w-6 text-[#4A6FA5]" />
-                      </div>
+                      <IconBadge className="mr-4">
+  <Phone />
+</IconBadge>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-lg">Call Us</h3>
                         <dl className="mt-1 space-y-1 text-neutral-600">
                           <div>
                             <dt className="inline">{ANIRBAN.trustName}: </dt>
                             <dd className="inline">
-                              <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap font-medium text-[#4A6FA5] hover:underline">
+                              <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap font-medium text-primary hover:underline">
                                 {ANIRBAN.sanctuary.phone}
                               </a>
                             </dd>
@@ -167,7 +164,7 @@ export default function ContactPage() {
                           <div>
                             <dt className="inline">{ANIRBAN.cafe.name}: </dt>
                             <dd className="inline">
-                              <a href={ANIRBAN.cafe.phoneHref} className="whitespace-nowrap font-medium text-[#4A6FA5] hover:underline">
+                              <a href={ANIRBAN.cafe.phoneHref} className="whitespace-nowrap font-medium text-primary hover:underline">
                                 {ANIRBAN.cafe.phone}
                               </a>
                             </dd>
@@ -181,16 +178,16 @@ export default function ContactPage() {
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start">
-                      <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
-                        <Facebook className="h-6 w-6 text-[#4A6FA5]" />
-                      </div>
+                      <IconBadge className="mr-4">
+  <Facebook />
+</IconBadge>
                       <div className="min-w-0">
                         <h3 className="font-semibold text-lg">Message Us</h3>
                         <a
                           href={ANIRBAN.cafe.facebook}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-1 inline-block break-all font-medium text-[#4A6FA5] hover:underline"
+                          className="mt-1 inline-block break-all font-medium text-primary hover:underline"
                         >
                           facebook.com{ANIRBAN.cafe.facebookHandle}
                         </a>
@@ -198,7 +195,7 @@ export default function ContactPage() {
                           href={ANIRBAN.cafe.instagram}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="mt-1 block break-all font-medium text-[#4A6FA5] hover:underline"
+                          className="mt-1 block break-all font-medium text-primary hover:underline"
                         >
                           instagram.com{ANIRBAN.cafe.instagramHandle}
                         </a>
@@ -211,9 +208,9 @@ export default function ContactPage() {
                 <Card>
                   <CardContent className="pt-6">
                     <div className="flex items-start">
-                      <div className="flex-shrink-0 bg-[#4A6FA5]/10 p-3 rounded-full mr-4">
-                        <Clock className="h-6 w-6 text-[#4A6FA5]" />
-                      </div>
+                      <IconBadge className="mr-4">
+  <Clock />
+</IconBadge>
                       <div className="min-w-0 flex-1">
                         <h3 className="font-semibold text-lg">Opening Hours</h3>
                         <div className="text-neutral-600 mt-1 space-y-1">
@@ -245,16 +242,16 @@ export default function ContactPage() {
                 <CardContent>
                   {isSubmitted ? (
                     <div className="text-center py-8">
-                      <div className="bg-green-100 text-green-700 rounded-full p-3 mx-auto w-16 h-16 flex items-center justify-center mb-4">
-                        <CheckCircle className="h-8 w-8" />
-                      </div>
+                      <IconBadge tone="success" size="lg" className="mx-auto mb-4 h-16 w-16 [&_svg]:h-8 [&_svg]:w-8">
+  <CheckCircle />
+</IconBadge>
                       <h3 className="text-2xl font-semibold mb-2">Message Sent!</h3>
                       <p className="text-neutral-600 mb-6">
                         Thank you for contacting us. We've received your message and will respond shortly.
                       </p>
                       <Button 
                         onClick={() => setIsSubmitted(false)}
-                        className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
+                        className="bg-primary hover:bg-primary/90"
                       >
                         Send Another Message
                       </Button>
@@ -357,7 +354,7 @@ export default function ContactPage() {
                         
                         <Button 
                           type="submit" 
-                          className="w-full bg-[#4A6FA5] hover:bg-[#3A5A87]"
+                          className="w-full"
                           disabled={isLoading}
                         >
                           {isLoading ? (
@@ -396,7 +393,7 @@ export default function ContactPage() {
                   <p className="text-neutral-600">
                     Yes. {ANIRBAN.cafe.name} on the {ANIRBAN.cafe.floor} is open {ANIRBAN.cafe.hours.toLowerCase()}, and
                     the {ANIRBAN.sanctuaryName} sanctuary is right upstairs. Call the trust on{" "}
-                    <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-[#4A6FA5] hover:underline">
+                    <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-primary hover:underline">
                       {ANIRBAN.sanctuary.phone}
                     </a>{" "}
                     before you come so someone can show you around.
@@ -428,7 +425,7 @@ export default function ContactPage() {
                   <p className="text-neutral-600">
                     Send any amount by bKash, Nagad or Brac Bank, and write "{ANIRBAN.donationReference}" as the
                     reference. Every account number is on the{" "}
-                    <Link href="/donate" className="text-[#4A6FA5] hover:underline">
+                    <Link href="/donate" className="text-primary hover:underline">
                       donation page
                     </Link>
                     .

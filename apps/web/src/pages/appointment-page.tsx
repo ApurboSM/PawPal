@@ -88,6 +88,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { apiRequest, queryClient } from "@/lib/queryClient";
 import { format, addDays, isBefore, startOfDay } from "date-fns";
+import { PageHeader } from "@/components/ui/page-header";
 
 // Form schema for appointment booking
 const locationSchema = z.object({
@@ -278,12 +279,11 @@ export default function AppointmentPage() {
       </Helmet>
       
       
-      <main className="min-h-screen bg-neutral-100 py-12">
+      <main className="min-h-screen py-12">
         <div className="container mx-auto px-4">
-          <h1 className="text-3xl font-bold mb-2">Appointments</h1>
-          <p className="text-lg text-neutral-600 mb-8">
+          <PageHeader title="Appointments" className="mb-8 px-0 pt-0 sm:px-0 sm:pt-0">
             Schedule a visit or veterinary service for your pets.
-          </p>
+          </PageHeader>
           
           <Tabs defaultValue="book">
             <div className="mb-8 overflow-x-auto">
@@ -292,7 +292,7 @@ export default function AppointmentPage() {
                 <TabsTrigger value="upcoming" className="whitespace-nowrap">
                 Upcoming Appointments
                 {appointments && appointments.length > 0 && (
-                  <span className="ml-2 bg-[#4A6FA5] text-white text-xs rounded-full px-2 py-0.5">
+                  <span className="ml-2 bg-primary text-white text-xs rounded-full px-2 py-0.5">
                     {appointments.length}
                   </span>
                 )}
@@ -456,7 +456,7 @@ export default function AppointmentPage() {
                                           type="button"
                                           className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition ${
                                             parts.period === "AM"
-                                              ? "bg-[#4A6FA5] text-white"
+                                              ? "bg-primary text-white"
                                               : "bg-neutral-100 text-neutral-600"
                                           }`}
                                           onClick={() => updateTime({ period: "AM" })}
@@ -467,7 +467,7 @@ export default function AppointmentPage() {
                                           type="button"
                                           className={`min-h-[36px] px-3 py-1.5 rounded-full text-xs font-semibold transition ${
                                             parts.period === "PM"
-                                              ? "bg-[#4A6FA5] text-white"
+                                              ? "bg-primary text-white"
                                               : "bg-neutral-100 text-neutral-600"
                                           }`}
                                           onClick={() => updateTime({ period: "PM" })}
@@ -491,7 +491,7 @@ export default function AppointmentPage() {
                                             type="button"
                                             className={`absolute left-1/2 top-1/2 h-8 w-8 sm:h-9 sm:w-9 -translate-x-1/2 -translate-y-1/2 rounded-full text-[11px] sm:text-xs font-semibold transition ${
                                               parts.hour === hour.value
-                                                ? "bg-[#4A6FA5] text-white shadow"
+                                                ? "bg-primary text-white shadow"
                                                 : "bg-white text-neutral-600 hover:bg-neutral-100"
                                             }`}
                                             style={{
@@ -509,7 +509,7 @@ export default function AppointmentPage() {
                                             type="button"
                                             className={`absolute left-1/2 top-1/2 h-7 w-7 sm:h-8 sm:w-8 -translate-x-1/2 -translate-y-1/2 rounded-full text-[10px] sm:text-[11px] font-semibold transition ${
                                               parts.minute === minute.value
-                                                ? "bg-[#FF6B98] text-white shadow"
+                                                ? "bg-primary text-white shadow"
                                                 : "bg-white text-neutral-500 hover:bg-neutral-100"
                                             }`}
                                             style={{
@@ -521,15 +521,15 @@ export default function AppointmentPage() {
                                           </button>
                                         ))}
 
-                                        <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-[#4A6FA5]"></div>
+                                        <div className="absolute left-1/2 top-1/2 h-3 w-3 -translate-x-1/2 -translate-y-1/2 rounded-full bg-primary"></div>
                                       </div>
                                     </div>
 
                                     <div className="mt-4 flex items-center justify-center gap-2 text-sm font-semibold text-neutral-700">
-                                      <span className="rounded-full bg-[#4A6FA5]/10 px-3 py-1">
+                                      <span className="rounded-full bg-primary/10 px-3 py-1">
                                         {parts.hour}:{parts.minute}
                                       </span>
-                                      <span className="rounded-full bg-[#FF6B98]/10 px-3 py-1">
+                                      <span className="rounded-full bg-primary/10 px-3 py-1">
                                         {parts.period}
                                       </span>
                                     </div>
@@ -549,7 +549,7 @@ export default function AppointmentPage() {
                             <FormItem>
                               <div className="mb-3 border-t pt-6">
                                 <FormLabel className="flex items-center gap-2 text-base font-semibold">
-                                  <MapPin className="h-4 w-4 text-[#FF6B98]" />
+                                  <MapPin className="h-4 w-4 text-primary" />
                                   Appointment Location
                                 </FormLabel>
                                 <p className="mt-1 text-sm text-neutral-600">
@@ -597,7 +597,7 @@ export default function AppointmentPage() {
                         
                         <Button 
                           type="submit"
-                          className="w-full bg-[#4A6FA5] hover:bg-[#3A5A87]"
+                          className="w-full"
                           disabled={createAppointmentMutation.isPending}
                         >
                           {createAppointmentMutation.isPending ? (
@@ -623,8 +623,8 @@ export default function AppointmentPage() {
                     </CardHeader>
                     <CardContent className="space-y-4">
                       <div className="space-y-2">
-                        <h3 className="text-lg font-semibold flex items-center text-[#4A6FA5]">
-                          <span className="bg-[#4A6FA5] text-white p-1 rounded-full mr-2">
+                        <h3 className="text-lg font-semibold flex items-center text-primary">
+                          <span className="bg-primary text-white p-1 rounded-full mr-2">
                             <CalendarIcon className="h-4 w-4" />
                           </span>
                           Meet & Greet
@@ -635,8 +635,8 @@ export default function AppointmentPage() {
                       </div>
                       
                       <div className="space-y-2">
-                        <h3 className="text-lg font-semibold flex items-center text-[#4A6FA5]">
-                          <span className="bg-[#4A6FA5] text-white p-1 rounded-full mr-2">
+                        <h3 className="text-lg font-semibold flex items-center text-primary">
+                          <span className="bg-primary text-white p-1 rounded-full mr-2">
                             <Stethoscope className="h-4 w-4" />
                           </span>
                           Veterinary Care
@@ -647,8 +647,8 @@ export default function AppointmentPage() {
                       </div>
                       
                       <div className="space-y-2">
-                        <h3 className="text-lg font-semibold flex items-center text-[#4A6FA5]">
-                          <span className="bg-[#4A6FA5] text-white p-1 rounded-full mr-2">
+                        <h3 className="text-lg font-semibold flex items-center text-primary">
+                          <span className="bg-primary text-white p-1 rounded-full mr-2">
                             <Scissors className="h-4 w-4" />
                           </span>
                           Grooming Services
@@ -738,7 +738,7 @@ export default function AppointmentPage() {
                                   </p>
                                   <div className="flex flex-wrap gap-3 text-xs">
                                     <a
-                                      className="inline-flex items-center text-[#4A6FA5] hover:underline"
+                                      className="inline-flex items-center text-primary hover:underline"
                                       href={googleMapsUrl(toCoords(appointment)!)}
                                       target="_blank"
                                       rel="noopener noreferrer"
@@ -747,7 +747,7 @@ export default function AppointmentPage() {
                                       Google Maps
                                     </a>
                                     <a
-                                      className="inline-flex items-center text-[#4A6FA5] hover:underline"
+                                      className="inline-flex items-center text-primary hover:underline"
                                       href={googleDirectionsUrl(toCoords(appointment)!)}
                                       target="_blank"
                                       rel="noopener noreferrer"
@@ -788,7 +788,7 @@ export default function AppointmentPage() {
                                     <Button 
                                       variant="outline" 
                                       size="sm"
-                                      className="text-[#4A6FA5] border-[#4A6FA5]"
+                                      className="text-primary border-primary"
                                     >
                                       <Info className="h-4 w-4 mr-1" />
                                       Details
@@ -902,7 +902,7 @@ export default function AppointmentPage() {
                           const element = document.querySelector('[data-value="book"]') as HTMLElement;
                           if (element) element.click();
                         }}
-                        className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
+                        className="bg-primary hover:bg-primary/90"
                       >
                         Book an Appointment
                       </Button>

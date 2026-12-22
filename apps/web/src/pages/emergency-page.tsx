@@ -52,6 +52,7 @@ import {
 import { cn } from "@/lib/utils";
 import { googleDirectionsUrl } from "@/lib/maps";
 import { ANIRBAN } from "@/lib/anirban";
+import { IconBadge } from "@/components/ui/icon-badge";
 
 interface EmergencyContact {
   id: number;
@@ -567,7 +568,7 @@ export default function EmergencyPage() {
     .sort((a, b) => Number(b.emergency) - Number(a.emergency) || a.distance - b.distance);
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen">
       <Helmet>
         <title>Pet Emergency Care | Biral Bari</title>
         <meta 
@@ -606,7 +607,7 @@ export default function EmergencyPage() {
               
               <div className="flex flex-wrap gap-3">
                 <a href="#emergency-contacts">
-                  <Button variant="default" size="lg" className="bg-red-600 hover:bg-red-700">
+                  <Button variant="destructive" size="lg">
                     <Phone className="mr-2 h-5 w-5" />
                     Emergency Contacts
                   </Button>
@@ -660,8 +661,8 @@ export default function EmergencyPage() {
               <Dialog>
                 <DialogTrigger asChild>
                   <Button
-                    variant="outline"
-                    className="w-full md:w-auto bg-transparent text-white border-white/80 hover:bg-white/10 hover:text-white"
+                    variant="glass"
+                    className="w-full md:w-auto"
                   >
                     What counts as an emergency?
                   </Button>
@@ -903,9 +904,9 @@ export default function EmergencyPage() {
               
               <div className="mt-8 bg-amber-50 border border-amber-200 rounded-xl p-6">
                 <div className="flex flex-col md:flex-row items-start gap-6">
-                  <div className="bg-amber-100 p-4 rounded-full">
-                    <AlertTriangle className="h-8 w-8 text-amber-600" />
-                  </div>
+                  <IconBadge tone="highlight" size="lg" className="h-16 w-16 [&_svg]:h-8 [&_svg]:w-8">
+  <AlertTriangle />
+</IconBadge>
                   <div>
                     <h3 className="text-xl font-bold text-foreground mb-2">Important Reminder</h3>
                     <p className="text-muted-foreground mb-4">
@@ -1043,7 +1044,7 @@ export default function EmergencyPage() {
                     Create and manage your emergency contacts and pet medical records to have critical information ready when you need it most.
                   </p>
                   <Link href="/auth">
-                    <Button className="bg-amber-600 hover:bg-amber-700">
+                    <Button>
                       Sign in or Create an Account
                     </Button>
                   </Link>
@@ -1061,7 +1062,7 @@ export default function EmergencyPage() {
                       <div className="flex mt-4 md:mt-0 space-x-3">
                         <Dialog open={isAddContactDialogOpen} onOpenChange={setIsAddContactDialogOpen}>
                           <DialogTrigger asChild>
-                            <Button className="bg-red-600 hover:bg-red-700">
+                            <Button variant="destructive">
                               <Plus className="h-4 w-4 mr-2" />
                               Add Emergency Contact
                             </Button>
@@ -1140,8 +1141,7 @@ export default function EmergencyPage() {
                               <Button variant="outline" onClick={() => setIsAddContactDialogOpen(false)}>
                                 Cancel
                               </Button>
-                              <Button
-                                className="bg-red-600 hover:bg-red-700"
+                              <Button variant="destructive"
                                 disabled={
                                   createContactMutation.isPending ||
                                   !newContact.contactName.trim() ||
@@ -1158,7 +1158,7 @@ export default function EmergencyPage() {
 
                         <Dialog open={isAddMedicalRecordDialogOpen} onOpenChange={setIsAddMedicalRecordDialogOpen}>
                           <DialogTrigger asChild>
-                            <Button className="bg-red-600 hover:bg-red-700">
+                            <Button variant="destructive">
                               <Plus className="h-4 w-4 mr-2" />
                               Add Medical Record
                             </Button>
@@ -1247,8 +1247,7 @@ export default function EmergencyPage() {
                               <Button variant="outline" onClick={() => setIsAddMedicalRecordDialogOpen(false)}>
                                 Cancel
                               </Button>
-                              <Button
-                                className="bg-red-600 hover:bg-red-700"
+                              <Button variant="destructive"
                                 disabled={
                                   createMedicalRecordMutation.isPending ||
                                   !newMedicalRecord.petId ||
@@ -1338,7 +1337,7 @@ export default function EmergencyPage() {
                                 </div>
                                 
                                 <div className="p-6 md:w-1/4 flex flex-col justify-center gap-3">
-                                  <Button className="w-full bg-red-600 hover:bg-red-700">
+                                  <Button variant="destructive" className="w-full">
                                     <Phone className="h-4 w-4 mr-2" />
                                     Call
                                   </Button>
@@ -1465,9 +1464,9 @@ export default function EmergencyPage() {
                   
                   <div className="bg-amber-50 border border-amber-200 rounded-xl p-6">
                     <div className="flex flex-col md:flex-row items-start gap-6">
-                      <div className="bg-amber-100 p-4 rounded-full">
-                        <AlertTriangle className="h-8 w-8 text-amber-600" />
-                      </div>
+                      <IconBadge tone="highlight" size="lg" className="h-16 w-16 [&_svg]:h-8 [&_svg]:w-8">
+  <AlertTriangle />
+</IconBadge>
                       <div>
                         <h3 className="text-xl font-bold text-foreground mb-2">Important Information</h3>
                         <p className="text-muted-foreground mb-4">
@@ -1601,7 +1600,7 @@ export default function EmergencyPage() {
           
           <div className="mt-12 text-center">
             <a href="#" target="_blank" rel="noopener noreferrer" className="inline-block max-w-full">
-              <Button className="h-auto max-w-full whitespace-normal bg-red-600 py-3 text-center hover:bg-red-700">
+              <Button variant="destructive" className="h-auto max-w-full whitespace-normal py-3 text-center">
                 Download Complete Pet Emergency Checklist
                 <ArrowRight className="ml-2 h-5 w-5 flex-shrink-0" />
               </Button>

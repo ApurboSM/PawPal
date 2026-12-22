@@ -62,7 +62,7 @@ export default function NotFound() {
                 aria-hidden="true"
               >
                 <span>4</span>
-                <PawPrint className="h-16 w-16 -rotate-12 text-accent sm:h-20 sm:w-20" />
+                <PawPrint className="h-16 w-16 -rotate-12 text-cta sm:h-20 sm:w-20" />
                 <span>4</span>
               </div>
               <p className="sr-only">Error 404: page not found.</p>
@@ -94,8 +94,8 @@ export default function NotFound() {
                 <Link href="/pets" className="w-full sm:w-auto">
                   <Button
                     size="lg"
-                    variant="outline"
-                    className="min-h-12 w-full rounded-2xl border-primary/30 bg-white/70 px-6 font-semibold text-primary shadow-lg hover:bg-white hover:shadow-xl sm:w-auto"
+                    variant="glass"
+                    className="min-h-12 w-full px-6 font-semibold shadow-lg hover:shadow-xl sm:w-auto"
                   >
                     <PawPrint className="mr-2 h-5 w-5" />
                     Meet the pets

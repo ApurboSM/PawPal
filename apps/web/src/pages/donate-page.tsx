@@ -147,7 +147,7 @@ export default function DonatePage() {
                 <Button
                   size="lg"
                   onClick={scrollToGive}
-                  className="min-h-12 rounded-2xl bg-[#ffb547] px-7 text-base font-semibold text-[#2a0f1c] shadow-[0_10px_40px_-10px_rgba(255,181,71,0.8)] hover:bg-[#ffc56e]"
+                  className="min-h-12 px-7 text-base font-semibold shadow-[0_10px_40px_-10px_rgba(255,181,71,0.8)]"
                 >
                   <Heart className="mr-2 h-5 w-5" aria-hidden="true" />
                   Donate now
@@ -155,8 +155,8 @@ export default function DonatePage() {
                 <Link href="/whisker-wall">
                   <Button
                     size="lg"
-                    variant="outline"
-                    className="min-h-12 w-full rounded-2xl border-white/30 bg-white/10 px-7 text-base font-semibold text-white backdrop-blur hover:bg-white/20 hover:text-white sm:w-auto"
+                    variant="glass"
+                    className="min-h-12 w-full px-7 text-base font-semibold backdrop-blur sm:w-auto"
                   >
                     <Cat className="mr-2 h-5 w-5" aria-hidden="true" />
                     Meet the cats

@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Cookie, SlidersHorizontal, Shield, Mail } from "lucide-react";
 import { ANIRBAN } from "@/lib/anirban";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function CookiePolicyPage() {
   return (
@@ -16,15 +17,10 @@ export default function CookiePolicyPage() {
       </Helmet>
    
 
-      <main className="min-h-screen bg-neutral-100">
-        <div className="bg-[#4A6FA5] py-12 text-white">
-          <div className="container mx-auto px-4">
-            <h1 className="mb-3 text-3xl font-bold md:text-4xl">Cookie Policy</h1>
-            <p className="max-w-3xl text-lg text-white/95">
-              Understand how Biral Bari uses cookies and similar technologies to improve your experience.
-            </p>
-          </div>
-        </div>
+      <main className="min-h-screen">
+        <PageHeader title="Cookie Policy">
+          Understand how Biral Bari uses cookies and similar technologies to improve your experience.
+        </PageHeader>
 
         <div className="container mx-auto px-4 py-12">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -34,9 +30,9 @@ export default function CookiePolicyPage() {
                   <CardTitle className="text-lg">Legal Pages</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <Link href="/privacy-policy" className="block text-neutral-600 hover:text-[#4A6FA5]">Privacy Policy</Link>
-                  <Link href="/terms-of-service" className="block text-neutral-600 hover:text-[#4A6FA5]">Terms of Service</Link>
-                  <Link href="/cookie-policy" className="block font-semibold text-[#4A6FA5]">Cookie Policy</Link>
+                  <Link href="/privacy-policy" className="block text-neutral-600 hover:text-primary">Privacy Policy</Link>
+                  <Link href="/terms-of-service" className="block text-neutral-600 hover:text-primary">Terms of Service</Link>
+                  <Link href="/cookie-policy" className="block font-semibold text-primary">Cookie Policy</Link>
                 </CardContent>
               </Card>
 
@@ -45,7 +41,7 @@ export default function CookiePolicyPage() {
                   <CardTitle className="text-lg">Cookie Questions</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm text-neutral-600">
-                  Need more details? Call the trust on <span className="font-medium text-[#4A6FA5]">{ANIRBAN.sanctuary.phone}</span>.
+                  Need more details? Call the trust on <span className="font-medium text-primary">{ANIRBAN.sanctuary.phone}</span>.
                 </CardContent>
               </Card>
             </div>
@@ -54,7 +50,7 @@ export default function CookiePolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Cookie className="h-5 w-5 text-[#4A6FA5]" />
+                    <Cookie className="h-5 w-5 text-primary" />
                     What Are Cookies?
                   </CardTitle>
                 </CardHeader>
@@ -67,7 +63,7 @@ export default function CookiePolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Shield className="h-5 w-5 text-[#4A6FA5]" />
+                    <Shield className="h-5 w-5 text-primary" />
                     How Biral Bari Uses Cookies
                   </CardTitle>
                 </CardHeader>
@@ -80,7 +76,7 @@ export default function CookiePolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <SlidersHorizontal className="h-5 w-5 text-[#4A6FA5]" />
+                    <SlidersHorizontal className="h-5 w-5 text-primary" />
                     Managing Preferences
                   </CardTitle>
                 </CardHeader>
@@ -93,7 +89,7 @@ export default function CookiePolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Mail className="h-5 w-5 text-[#4A6FA5]" />
+                    <Mail className="h-5 w-5 text-primary" />
                     Contact
                   </CardTitle>
                 </CardHeader>
