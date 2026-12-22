@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { CardGridSkeleton } from "@/components/skeletons/page-skeletons";
 import { cn } from "@/lib/utils";
 import { BookOpen, Search, X } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 
 /** Sentinel for "no category filter". Kept distinct from a real category name. */
 const ALL_CATEGORIES = "__all__";
@@ -60,20 +61,11 @@ export default function ResourcesPage() {
         />
       </Helmet>
 
-      <main className="min-h-screen bg-background">
-        <header className="bg-gradient-to-br from-primary via-primary to-secondary py-12 text-primary-foreground sm:py-16">
-          <div className="container mx-auto px-4">
-            <span className="mb-4 inline-flex items-center gap-2 rounded-full bg-white/20 px-3 py-1 text-sm font-medium">
-              <BookOpen className="h-4 w-4" aria-hidden="true" />
-              Pet care library
-            </span>
-            <h1 className="mb-3 text-3xl font-bold sm:text-4xl">Pet Care Resources</h1>
-            <p className="max-w-3xl text-base leading-relaxed text-primary-foreground/95 sm:text-lg">
-              Guides and articles to help you care for your furry, feathered, or scaly friends —
+      <main className="min-h-screen">
+        <PageHeader title="Pet Care Resources" eyebrow="Pet care library" icon={BookOpen}>
+          Guides and articles to help you care for your furry, feathered, or scaly friends —
               from a first week at home to nutrition and emergencies.
-            </p>
-          </div>
-        </header>
+        </PageHeader>
 
         <div className="container mx-auto px-4 py-8 sm:py-12">
           {/* Search */}

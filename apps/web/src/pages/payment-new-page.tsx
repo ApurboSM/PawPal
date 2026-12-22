@@ -39,6 +39,7 @@ import {
 import { useToast } from "@/hooks/use-toast";
 import { useAuth } from "@/hooks/use-auth";
 import { ApiError, apiRequest, queryClient, toApiError } from "@/lib/queryClient";
+import { PageHeader } from "@/components/ui/page-header";
 
 const paymentPurposes = ["donation", "adoption_fee", "other"] as const;
 
@@ -205,22 +206,19 @@ export default function PaymentNewPage() {
         />
       </Helmet>
 
-      <main className="min-h-screen bg-neutral-100 py-10">
+      <main className="min-h-screen py-10">
         <div className="container mx-auto px-4">
           <Link href="/payments">
-            <Button variant="ghost" className="mb-2 text-[#4A6FA5]">
+            <Button variant="ghost" className="mb-2 text-primary">
               <ArrowLeft className="mr-2 h-4 w-4" /> My payments
             </Button>
           </Link>
 
-          <div className="mb-8 max-w-2xl">
-            <h1 className="text-3xl font-bold">Submit a payment</h1>
-            <p className="mt-2 text-neutral-600">
-              Biral Bari does not charge your wallet or card. Send the money yourself from bKash,
+          <PageHeader title="Submit a payment" className="mb-8 px-0 pt-0 sm:px-0 sm:pt-0">
+            Biral Bari does not charge your wallet or card. Send the money yourself from bKash,
               Nagad or your bank, then report the transaction here so we can match
               it and confirm.
-            </p>
-          </div>
+          </PageHeader>
 
           {pet && (
             <motion.div
@@ -247,7 +245,7 @@ export default function PaymentNewPage() {
             <Card>
               <CardHeader>
                 <CardTitle className="flex items-center gap-2">
-                  <Wallet className="h-5 w-5 text-[#FF6B98]" />
+                  <Wallet className="h-5 w-5 text-primary" />
                   How did you pay?
                 </CardTitle>
                 <CardDescription>
@@ -487,8 +485,8 @@ export default function PaymentNewPage() {
                               </Button>
                             </div>
                           ) : (
-                            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-4 transition-colors hover:border-[#FF6B98] hover:bg-pink-50/40">
-                              <ImageUp className="h-5 w-5 text-[#FF6B98]" />
+                            <label className="flex cursor-pointer items-center gap-3 rounded-xl border border-dashed p-4 transition-colors hover:border-primary hover:bg-pink-50/40">
+                              <ImageUp className="h-5 w-5 text-primary" />
                               <span className="text-sm text-neutral-600">
                                 Attach the confirmation screenshot or deposit slip (max 5MB)
                               </span>

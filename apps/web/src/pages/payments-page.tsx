@@ -15,6 +15,7 @@ import {
   findPaymentMethod,
   formatAmountMinor,
 } from "@/lib/payment-methods";
+import { PageHeader } from "@/components/ui/page-header";
 
 function StatusBadge({ status }: { status: string }) {
   const meta = PAYMENT_STATUS_META[status as PaymentStatus] ?? PAYMENT_STATUS_META.pending;
@@ -40,23 +41,23 @@ export default function PaymentsPage() {
         />
       </Helmet>
 
-      <main className="min-h-screen bg-neutral-100 py-10">
+      <main className="min-h-screen py-10">
         <div className="container mx-auto px-4">
-          <div className="mb-8 flex flex-wrap items-end justify-between gap-4">
-            <div>
-              <h1 className="text-3xl font-bold">My payments</h1>
-              <p className="mt-2 max-w-2xl text-neutral-600">
-                Every transfer you report shows up here with its review status. Payments are
-                confirmed manually once we match them in the receiving account.
-              </p>
-            </div>
-            <Link href="/payments/new">
-              <Button size="lg" className="bg-[#FF6B98] text-white hover:bg-[#e85c87]">
+          <PageHeader
+            title="My payments"
+            className="mb-8 px-0 pt-0 sm:px-0 sm:pt-0"
+            actions={
+              <Link href="/payments/new">
+              <Button size="lg">
                 <Plus className="mr-2 h-4 w-4" />
                 Submit a payment
               </Button>
             </Link>
-          </div>
+            }
+          >
+            Every transfer you report shows up here with its review status. Payments are
+                confirmed manually once we match them in the receiving account.
+          </PageHeader>
 
           {/* Accepted methods */}
           <Card className="mb-6">
@@ -126,7 +127,7 @@ export default function PaymentsPage() {
                               ) : (
                                 <Landmark
                                   className="h-5 w-5"
-                                  style={{ color: method?.accent ?? "#4A6FA5" }}
+                                  style={{ color: method?.accent ?? "hsl(var(--primary))" }}
                                 />
                               )}
                             </span>
@@ -165,7 +166,7 @@ export default function PaymentsPage() {
                     Once you send money and report it, the transaction will appear here.
                   </p>
                   <Link href="/payments/new">
-                    <Button className="bg-[#4A6FA5] hover:bg-[#3A5A87]">Submit a payment</Button>
+                    <Button>Submit a payment</Button>
                   </Link>
                 </div>
               )}

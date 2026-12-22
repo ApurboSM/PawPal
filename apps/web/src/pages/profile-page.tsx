@@ -43,6 +43,7 @@ import {
 } from "@/components/ui/alert-dialog";
 import { format } from "date-fns";
 import { Calendar, MapPin, Phone, User, PawPrint, Pencil, Trash2, Settings, LogOut, Heart } from "lucide-react";
+import { PageHeader } from "@/components/ui/page-header";
 
 const appointmentTypeLabel = (type: string) => {
   if (type === "meet_and_greet") return "Meet & Greet";
@@ -72,7 +73,7 @@ function EmptyState({ message, href, action }: { message: string; href: string; 
     <div className="flex flex-col items-center gap-3 rounded-xl border border-dashed border-[#ECD3DF] bg-white/60 px-6 py-10 text-center">
       <p className="text-[#845069]">{message}</p>
       <Link href={href}>
-        <Button size="sm" className="bg-[#4A6FA5] hover:bg-[#3A5A87]">{action}</Button>
+        <Button size="sm">{action}</Button>
       </Link>
     </div>
   );
@@ -276,7 +277,7 @@ export default function ProfilePage() {
   if (!user) {
     return (
       <>
-        <main className="min-h-screen bg-neutral-100 py-10">
+        <main className="min-h-screen py-10">
           <ProfileSkeleton />
         </main>
       </>
@@ -291,18 +292,15 @@ export default function ProfilePage() {
       </Helmet>
 
 
-      <main className="min-h-screen bg-neutral-100 py-10">
+      <main className="min-h-screen py-10">
         <div className="container mx-auto px-4">
-          <div className="flex flex-col gap-4 md:flex-row md:items-center md:justify-between mb-8">
-            <div>
-              <h1 className="text-3xl font-bold">My Profile</h1>
-              <p className="text-neutral-600 mt-1">
-                Welcome, <span className="font-medium">{user.name}</span>
-              </p>
-            </div>
-            <div className="flex flex-wrap gap-3">
-              <Link href="/pets/register">
-                <Button className="bg-[#4A6FA5] hover:bg-[#3A5A87]">
+          <PageHeader
+            title="My Profile"
+            className="mb-8 px-0 pt-0 sm:px-0 sm:pt-0"
+            actions={
+              <>
+                <Link href="/pets/register">
+                <Button>
                   <PawPrint className="h-4 w-4 mr-2" />
                   Register / List your pets
                 </Button>
@@ -313,8 +311,11 @@ export default function ProfilePage() {
                   Book Appointment
                 </Button>
               </Link>
-            </div>
-          </div>
+              </>
+            }
+          >
+            Welcome, <span className="font-medium">{user.name}</span>
+          </PageHeader>
 
           <Tabs defaultValue={initialTab}>
             {/* A centred pill rather than a full-width strip. The pill itself is
@@ -326,7 +327,7 @@ export default function ProfilePage() {
                 <TabsTrigger value="my-profile" className="whitespace-nowrap">My Profile</TabsTrigger>
                 <TabsTrigger value="my-pets" className="whitespace-nowrap">
                 My Pets
-                <span className="ml-2 text-xs bg-[#4A6FA5] text-white rounded-full px-2 py-0.5">
+                <span className="ml-2 text-xs bg-primary text-white rounded-full px-2 py-0.5">
                   {myPets.length}
                 </span>
               </TabsTrigger>
@@ -336,7 +337,7 @@ export default function ProfilePage() {
               </TabsTrigger>
               <TabsTrigger value="appointment-history" className="whitespace-nowrap">
                 Appointment History
-                <span className="ml-2 text-xs bg-[#4A6FA5] text-white rounded-full px-2 py-0.5">
+                <span className="ml-2 text-xs bg-primary text-white rounded-full px-2 py-0.5">
                   {appointmentHistory.length}
                 </span>
               </TabsTrigger>
@@ -348,7 +349,7 @@ export default function ProfilePage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <User className="h-5 w-5 text-[#4A6FA5]" />
+                    <User className="h-5 w-5 text-primary" />
                     My Profile
                   </CardTitle>
                 </CardHeader>
@@ -416,7 +417,6 @@ export default function ProfilePage() {
                     </div>
                     <div className="flex justify-end mt-4">
                       <Button
-                        className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                         disabled={updateProfileMutation.isPending}
                         onClick={() => updateProfileMutation.mutate(profileDraft)}
                       >
@@ -432,7 +432,7 @@ export default function ProfilePage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <Settings className="h-5 w-5 text-[#4A6FA5]" />
+                    <Settings className="h-5 w-5 text-primary" />
                     Settings
                   </CardTitle>
                 </CardHeader>
@@ -472,7 +472,7 @@ export default function ProfilePage() {
                         <Link
                           key={link.href}
                           href={link.href}
-                          className="rounded-lg border bg-white p-4 text-sm font-medium text-[#4A6FA5] transition hover:border-[#4A6FA5]/40 hover:shadow-sm"
+                          className="rounded-lg border bg-white p-4 text-sm font-medium text-primary transition hover:border-primary/40 hover:shadow-sm"
                         >
                           {link.label} →
                         </Link>
@@ -503,7 +503,7 @@ export default function ProfilePage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2">
-                    <PawPrint className="h-5 w-5 text-[#4A6FA5]" />
+                    <PawPrint className="h-5 w-5 text-primary" />
                     My Pets
                   </CardTitle>
                 </CardHeader>
@@ -511,7 +511,7 @@ export default function ProfilePage() {
                   {myPets.length === 0 ? (
                     <div className="text-neutral-600">
                       You haven’t listed any pets yet.{" "}
-                      <Link href="/pets/register" className="text-[#4A6FA5] underline">
+                      <Link href="/pets/register" className="text-primary underline">
                         Register / List your pets
                       </Link>
                       .
@@ -542,7 +542,7 @@ export default function ProfilePage() {
                                   />
                                 </span>
                                 <div className="min-w-0">
-                                  <Link href={`/pets/${p.id}`} className="font-medium text-[#4A6FA5] underline">
+                                  <Link href={`/pets/${p.id}`} className="font-medium text-primary underline">
                                     {p.name}
                                   </Link>
                                   <div className="truncate text-xs text-neutral-600">{p.breed}</div>
@@ -650,7 +650,6 @@ export default function ProfilePage() {
                                         Cancel
                                       </Button>
                                       <Button
-                                        className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                                         disabled={!editPet || updatePetMutation.isPending}
                                         onClick={() => editPet && updatePetMutation.mutate(editPet)}
                                       >
@@ -756,7 +755,7 @@ export default function ProfilePage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <Heart className="h-5 w-5 text-[#4A6FA5]" />
+                      <Heart className="h-5 w-5 text-primary" />
                       Your Adoption Applications
                     </CardTitle>
                   </CardHeader>
@@ -768,7 +767,7 @@ export default function ProfilePage() {
                         {sortedApplications.map((a) => (
                           <li key={a.id} className="flex items-center justify-between gap-4 p-4">
                             <div className="min-w-0">
-                              <Link href={`/pets/${a.petId}`} className="block truncate font-medium text-[#4A6FA5] hover:underline">
+                              <Link href={`/pets/${a.petId}`} className="block truncate font-medium text-primary hover:underline">
                                 {petNameFor(a.petId)}
                               </Link>
                               <p className="text-xs text-neutral-500">
@@ -787,7 +786,7 @@ export default function ProfilePage() {
                 <Card>
                   <CardHeader>
                     <CardTitle className="flex items-center gap-2">
-                      <PawPrint className="h-5 w-5 text-[#4A6FA5]" />
+                      <PawPrint className="h-5 w-5 text-primary" />
                       Pets You've Rehomed
                     </CardTitle>
                   </CardHeader>
@@ -802,7 +801,7 @@ export default function ProfilePage() {
                       <ul className="divide-y rounded-lg border bg-white">
                         {rehomedPets.map((p) => (
                           <li key={p.id} className="flex items-center justify-between gap-4 p-4">
-                            <Link href={`/pets/${p.id}`} className="truncate font-medium text-[#4A6FA5] hover:underline">
+                            <Link href={`/pets/${p.id}`} className="truncate font-medium text-primary hover:underline">
                               {p.name}
                             </Link>
                             <StatusBadge status={p.status} />

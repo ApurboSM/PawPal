@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { FileText, Shield, Gavel, Mail } from "lucide-react";
 import { ANIRBAN } from "@/lib/anirban";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function TermsOfServicePage() {
   return (
@@ -16,15 +17,10 @@ export default function TermsOfServicePage() {
       </Helmet>
 
 
-      <main className="min-h-screen bg-neutral-100">
-        <div className="bg-[#4A6FA5] py-12 text-white">
-          <div className="container mx-auto px-4">
-            <h1 className="mb-3 text-3xl font-bold md:text-4xl">Terms of Service</h1>
-            <p className="max-w-3xl text-lg text-white/95">
-              These terms define platform usage, responsibilities, and service conditions for Biral Bari users.
-            </p>
-          </div>
-        </div>
+      <main className="min-h-screen">
+        <PageHeader title="Terms of Service">
+          These terms define platform usage, responsibilities, and service conditions for Biral Bari users.
+        </PageHeader>
 
         <div className="container mx-auto px-4 py-12">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -34,9 +30,9 @@ export default function TermsOfServicePage() {
                   <CardTitle className="text-lg">Legal Pages</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <Link href="/privacy-policy" className="block text-neutral-600 hover:text-[#4A6FA5]">Privacy Policy</Link>
-                  <Link href="/terms-of-service" className="block font-semibold text-[#4A6FA5]">Terms of Service</Link>
-                  <Link href="/cookie-policy" className="block text-neutral-600 hover:text-[#4A6FA5]">Cookie Policy</Link>
+                  <Link href="/privacy-policy" className="block text-neutral-600 hover:text-primary">Privacy Policy</Link>
+                  <Link href="/terms-of-service" className="block font-semibold text-primary">Terms of Service</Link>
+                  <Link href="/cookie-policy" className="block text-neutral-600 hover:text-primary">Cookie Policy</Link>
                 </CardContent>
               </Card>
 
@@ -45,7 +41,7 @@ export default function TermsOfServicePage() {
                   <CardTitle className="text-lg">Support</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm text-neutral-600">
-                  For terms-related questions, call <span className="font-medium text-[#4A6FA5]">{ANIRBAN.sanctuary.phone}</span>.
+                  For terms-related questions, call <span className="font-medium text-primary">{ANIRBAN.sanctuary.phone}</span>.
                 </CardContent>
               </Card>
             </div>
@@ -54,7 +50,7 @@ export default function TermsOfServicePage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <FileText className="h-5 w-5 text-[#4A6FA5]" />
+                    <FileText className="h-5 w-5 text-primary" />
                     Use of Biral Bari
                   </CardTitle>
                 </CardHeader>
@@ -67,7 +63,7 @@ export default function TermsOfServicePage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Shield className="h-5 w-5 text-[#4A6FA5]" />
+                    <Shield className="h-5 w-5 text-primary" />
                     User Responsibilities
                   </CardTitle>
                 </CardHeader>
@@ -80,7 +76,7 @@ export default function TermsOfServicePage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Gavel className="h-5 w-5 text-[#4A6FA5]" />
+                    <Gavel className="h-5 w-5 text-primary" />
                     Service Availability
                   </CardTitle>
                 </CardHeader>
@@ -93,7 +89,7 @@ export default function TermsOfServicePage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Mail className="h-5 w-5 text-[#4A6FA5]" />
+                    <Mail className="h-5 w-5 text-primary" />
                     Contact
                   </CardTitle>
                 </CardHeader>

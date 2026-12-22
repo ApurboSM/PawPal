@@ -160,7 +160,7 @@ export default function PetRegisterPage() {
       </Helmet>
 
 
-      <main className="min-h-screen bg-neutral-100 py-12">
+      <main className="min-h-screen py-12">
         <div className="container mx-auto px-4 max-w-3xl">
           <Card>
             <CardHeader>
@@ -584,7 +584,6 @@ export default function PetRegisterPage() {
                     </Button>
                     <Button
                       type="submit"
-                      className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                       disabled={createListingMutation.isPending}
                     >
                       {createListingMutation.isPending ? (

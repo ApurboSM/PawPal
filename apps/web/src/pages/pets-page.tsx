@@ -29,6 +29,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { ChevronDown, Search } from "lucide-react";
 import { CardGridSkeleton } from "@/components/skeletons/page-skeletons";
 import { Separator } from "@/components/ui/separator";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function PetsPage() {
   const [location, setLocation] = useLocation();
@@ -141,16 +142,11 @@ export default function PetsPage() {
       </Helmet>
       
       
-      <main className="bg-neutral-100 min-h-screen">
+      <main className="min-h-screen">
         {/* Page Header */}
-        <div className="bg-[#4A6FA5] text-white py-12">
-          <div className="container mx-auto px-4">
-            <h1 className="text-3xl md:text-4xl font-bold mb-4">Adopt a Pet</h1>
-            <p className="text-lg max-w-3xl">
-              Browse our available pets and find your perfect companion. Each pet is unique and ready to find their forever home with a loving family.
-            </p>
-          </div>
-        </div>
+        <PageHeader title="Adopt a Pet">
+          Browse our available pets and find your perfect companion. Each pet is unique and ready to find their forever home with a loving family.
+        </PageHeader>
         
         {/* Content Area */}
         <div className="container mx-auto px-4 py-12">

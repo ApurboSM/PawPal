@@ -171,7 +171,7 @@ export default function PetDetailPage() {
   if (isLoading) {
     return (
       <>
-        <main className="min-h-screen bg-neutral-100">
+        <main className="min-h-screen">
           <DetailSkeleton />
         </main>
       </>
@@ -181,7 +181,7 @@ export default function PetDetailPage() {
   if (isError || !pet) {
     return (
       <>
-        <div className="min-h-screen bg-neutral-100 py-12">
+        <div className="min-h-screen py-12">
           <div className="container mx-auto px-4 text-center">
             <AlertCircle className="h-16 w-16 text-red-500 mx-auto mb-4" />
             <h1 className="text-3xl font-bold mb-4">Pet Not Found</h1>
@@ -190,7 +190,7 @@ export default function PetDetailPage() {
             </p>
             <Button 
               onClick={() => setLocation("/pets")}
-              className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
+              className="bg-primary hover:bg-primary/90"
             >
               <ArrowLeft className="mr-2 h-4 w-4" /> Back to All Pets
             </Button>
@@ -208,13 +208,13 @@ export default function PetDetailPage() {
       </Helmet>
       
       
-      <main className="bg-neutral-100 min-h-screen py-12">
+      <main className="min-h-screen py-12">
         <div className="container mx-auto px-4">
           <div className="mb-6">
             <Button 
               variant="ghost"
               onClick={() => setLocation("/pets")}
-              className="text-[#4A6FA5] mb-4"
+              className="text-primary mb-4"
             >
               <ArrowLeft className="mr-2 h-4 w-4" /> Back to All Pets
             </Button>
@@ -222,13 +222,13 @@ export default function PetDetailPage() {
             <div className="flex flex-wrap items-center gap-2">
               <h1 className="text-3xl md:text-4xl font-bold">{pet.name}</h1>
               <Badge 
-                className="bg-[#6B8DB9] hover:bg-[#4A6FA5] text-white"
+                className="bg-[#6B8DB9] hover:bg-primary text-white"
               >
                 {pet.species.charAt(0).toUpperCase() + pet.species.slice(1)}
               </Badge>
               {pet.status === "available" && (
                 <Badge 
-                  className="bg-[#47B881] hover:bg-[#3A9268] text-white"
+                  className="bg-success hover:bg-success/90 text-white"
                 >
                   Available for Adoption
                 </Badge>
@@ -377,7 +377,7 @@ export default function PetDetailPage() {
                   <Dialog open={isDialogOpen} onOpenChange={setIsDialogOpen}>
                     <DialogTrigger asChild>
                       <Button 
-                        className="w-full bg-[#4A6FA5] hover:bg-[#3A5A87]"
+                        className="w-full"
                         size="lg"
                       >
                         Apply to Adopt
@@ -422,7 +422,6 @@ export default function PetDetailPage() {
                             </Button>
                             <Button 
                               type="submit"
-                              className="bg-[#4A6FA5] hover:bg-[#3A5A87]"
                               disabled={applicationMutation.isPending}
                             >
                                 {applicationMutation.isPending ? (
@@ -440,8 +439,8 @@ export default function PetDetailPage() {
                   {/* Money changes hands off-platform, so this is a hand-off to
                       the reporting form rather than a checkout. */}
                   <Link href={`/payments/new?purpose=adoption_fee&petId=${pet.id}`}>
-                    <Button
-                      className="w-full bg-[#FF6B98] text-white shadow-md transition-transform hover:-translate-y-0.5 hover:bg-[#e85c87]"
+                    <Button variant="soft"
+                      className="w-full shadow-md transition-transform hover:-translate-y-0.5"
                       size="lg"
                     >
                       <Wallet className="mr-2 h-4 w-4" />
@@ -452,7 +451,7 @@ export default function PetDetailPage() {
                   <Link href="/appointments">
                     <Button
                       variant="outline"
-                      className="w-full border-[#4A6FA5] text-[#4A6FA5] hover:bg-[#4A6FA5] hover:text-white"
+                      className="w-full border-primary text-primary hover:bg-primary hover:text-white"
                       size="lg"
                     >
                       <Calendar className="mr-2 h-4 w-4" />
@@ -463,7 +462,7 @@ export default function PetDetailPage() {
                   <Button 
                     variant="ghost" 
                     className={`w-full flex items-center justify-center ${
-                      isFavorited ? 'text-[#E57A53]' : 'text-[#FF9166]'
+                      isFavorited ? 'text-cta-hover' : 'text-cta'
                     }`}
                     onClick={handleFavorite}
                   >
@@ -473,7 +472,7 @@ export default function PetDetailPage() {
                 </CardContent>
                 <CardFooter className="text-sm text-neutral-500 bg-neutral-50 rounded-b-lg p-4">
                   <p>
-                    Questions about {pet.name}? Call us on <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-[#4A6FA5] hover:underline">{ANIRBAN.sanctuary.phone}</a>.
+                    Questions about {pet.name}? Call us on <a href={ANIRBAN.sanctuary.phoneHref} className="whitespace-nowrap text-primary hover:underline">{ANIRBAN.sanctuary.phone}</a>.
                   </p>
                 </CardFooter>
               </Card>

@@ -3,6 +3,7 @@ import { Link } from "wouter";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { ShieldCheck, Database, Lock, Mail } from "lucide-react";
 import { ANIRBAN } from "@/lib/anirban";
+import { PageHeader } from "@/components/ui/page-header";
 
 export default function PrivacyPolicyPage() {
   return (
@@ -16,15 +17,10 @@ export default function PrivacyPolicyPage() {
       </Helmet>
 
 
-      <main className="min-h-screen bg-neutral-100">
-        <div className="bg-[#4A6FA5] py-12 text-white">
-          <div className="container mx-auto px-4">
-            <h1 className="mb-3 text-3xl font-bold md:text-4xl">Privacy Policy</h1>
-            <p className="max-w-3xl text-lg text-white/95">
-              Learn how Biral Bari collects, uses, and protects your information while you use our platform.
-            </p>
-          </div>
-        </div>
+      <main className="min-h-screen">
+        <PageHeader title="Privacy Policy">
+          Learn how Biral Bari collects, uses, and protects your information while you use our platform.
+        </PageHeader>
 
         <div className="container mx-auto px-4 py-12">
           <div className="grid grid-cols-1 gap-8 lg:grid-cols-3">
@@ -34,9 +30,9 @@ export default function PrivacyPolicyPage() {
                   <CardTitle className="text-lg">Legal Pages</CardTitle>
                 </CardHeader>
                 <CardContent className="space-y-3 text-sm">
-                  <Link href="/privacy-policy" className="block font-semibold text-[#4A6FA5]">Privacy Policy</Link>
-                  <Link href="/terms-of-service" className="block text-neutral-600 hover:text-[#4A6FA5]">Terms of Service</Link>
-                  <Link href="/cookie-policy" className="block text-neutral-600 hover:text-[#4A6FA5]">Cookie Policy</Link>
+                  <Link href="/privacy-policy" className="block font-semibold text-primary">Privacy Policy</Link>
+                  <Link href="/terms-of-service" className="block text-neutral-600 hover:text-primary">Terms of Service</Link>
+                  <Link href="/cookie-policy" className="block text-neutral-600 hover:text-primary">Cookie Policy</Link>
                 </CardContent>
               </Card>
 
@@ -45,7 +41,7 @@ export default function PrivacyPolicyPage() {
                   <CardTitle className="text-lg">Need Help?</CardTitle>
                 </CardHeader>
                 <CardContent className="text-sm text-neutral-600">
-                  Questions about your data? Call us on <span className="font-medium text-[#4A6FA5]">{ANIRBAN.sanctuary.phone}</span>.
+                  Questions about your data? Call us on <span className="font-medium text-primary">{ANIRBAN.sanctuary.phone}</span>.
                 </CardContent>
               </Card>
             </div>
@@ -54,7 +50,7 @@ export default function PrivacyPolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Database className="h-5 w-5 text-[#4A6FA5]" />
+                    <Database className="h-5 w-5 text-primary" />
                     Information We Collect
                   </CardTitle>
                 </CardHeader>
@@ -67,7 +63,7 @@ export default function PrivacyPolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <ShieldCheck className="h-5 w-5 text-[#4A6FA5]" />
+                    <ShieldCheck className="h-5 w-5 text-primary" />
                     How We Use Data
                   </CardTitle>
                 </CardHeader>
@@ -80,7 +76,7 @@ export default function PrivacyPolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Lock className="h-5 w-5 text-[#4A6FA5]" />
+                    <Lock className="h-5 w-5 text-primary" />
                     Data Protection
                   </CardTitle>
                 </CardHeader>
@@ -93,7 +89,7 @@ export default function PrivacyPolicyPage() {
               <Card>
                 <CardHeader>
                   <CardTitle className="flex items-center gap-2 text-xl">
-                    <Mail className="h-5 w-5 text-[#4A6FA5]" />
+                    <Mail className="h-5 w-5 text-primary" />
                     Contact
                   </CardTitle>
                 </CardHeader>

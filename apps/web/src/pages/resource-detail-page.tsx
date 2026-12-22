@@ -72,7 +72,7 @@ export default function ResourceDetailPage() {
 
   if (isLoading) {
     return (
-      <main className="min-h-screen bg-background">
+      <main className="min-h-screen">
         <DetailSkeleton />
       </main>
     );
@@ -80,7 +80,7 @@ export default function ResourceDetailPage() {
 
   if (isError || !resource) {
     return (
-      <main className="min-h-screen bg-background">
+      <main className="min-h-screen">
         <div className="container mx-auto px-4 py-16">
           <div className="mx-auto max-w-lg rounded-2xl border border-primary/10 bg-white p-8 text-center shadow-sm">
             <h1 className="mb-3 text-2xl font-bold">Resource not found</h1>
@@ -119,7 +119,7 @@ export default function ResourceDetailPage() {
         {resource.imageUrl && <meta property="og:image" content={resource.imageUrl} />}
       </Helmet>
 
-      <main className="min-h-screen bg-background pb-4">
+      <main className="min-h-screen pb-4">
         <article>
           {/* Hero */}
           <div className="relative">
@@ -181,7 +181,7 @@ export default function ResourceDetailPage() {
                   variant="ghost"
                   size="sm"
                   onClick={handleShare}
-                  className="ml-auto rounded-full text-primary hover:bg-primary/10 hover:text-primary"
+                  className="ml-auto rounded-full"
                 >
                   {copied ? (
                     <>
